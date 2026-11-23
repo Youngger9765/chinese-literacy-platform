@@ -71,7 +71,7 @@ export function getTeacherNavItems(): NavItem[] {
       icon: '🧰',
       label: '上課工具',
       path: '/teacher/game-hub',
-      description: '課堂即時、課堂搶答、班級 PK、跨班賽季',
+      description: '課堂即時、課堂搶答、班級內 PK、跨班賽季',
     },
   ];
 }

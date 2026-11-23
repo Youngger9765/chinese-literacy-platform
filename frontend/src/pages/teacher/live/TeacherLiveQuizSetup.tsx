@@ -6,6 +6,7 @@
  * live behind an "進階設定" disclosure, not in the primary form.
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
 import { fetchStories, fetchStory } from '../../../services/api';
 import type { Story } from '../../../types';
@@ -48,6 +49,9 @@ interface Props {
 
 const TeacherLiveQuizSetup: React.FC<Props> = ({ onCreated }) => {
   const { token } = useAuth();
+  // #4140: 上課工具 opens this page for the class the teacher picked there.
+  const [searchParams] = useSearchParams();
+  const requestedClassroomId = Number(searchParams.get('classroom')) || null;
   const [stories, setStories] = useState<Story[]>([]);
   const [grades, setGrades] = useState<string[]>([]);
   const [gradeFilter, setGradeFilter] = useState<string>('');
@@ -81,11 +85,18 @@ const TeacherLiveQuizSetup: React.FC<Props> = ({ onCreated }) => {
       .catch(() => setError('課文清單載入失敗，請重新整理'));
     if (token) {
       listMyClassrooms(token)
-        .then((res) => setClassrooms(res.items))
+        .then((res) => {
+          setClassrooms(res.items);
+          if (requestedClassroomId !== null && res.items.some((c) => c.id === requestedClassroomId)) {
+            setClassroomId(requestedClassroomId);
+          }
+        })
         .catch(() => {
           /* classroom list is optional (code/QR join still works) */
         });
     }
+    // requestedClassroomId is read once, as the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const filteredStories = useMemo(
