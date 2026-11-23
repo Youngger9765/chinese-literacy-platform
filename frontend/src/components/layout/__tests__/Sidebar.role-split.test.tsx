@@ -92,11 +92,11 @@ describe('StudentSidebar — role=student nav items', () => {
     }
   });
 
-  it('does NOT render teacher items (班級管理/作業管理) for student', () => {
+  it('does NOT render teacher items (所有任務/上課工具) for student', () => {
     renderWithRouter(<StudentSidebar pendingAssignmentCount={0} collapsed={false} onNavigate={vi.fn()} />);
 
-    expect(screen.queryByRole('button', { name: /班級管理/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /作業管理/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /所有任務/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /上課工具/ })).toBeNull();
   });
 
   it('shows pending assignment badge when count > 0', () => {
@@ -130,11 +130,11 @@ describe('TeacherSidebar — role=teacher nav items', () => {
     expect(typeof TeacherSidebar).toBe('function');
   });
 
-  it('renders teacher nav items: 班級管理/作業管理', () => {
+  it('renders teacher nav items: 首頁/所有任務 (#4140)', () => {
     renderWithRouter(<TeacherSidebar collapsed={false} onNavigate={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: /班級管理/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /作業管理/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /首頁/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /所有任務/ })).toBeTruthy();
   });
 
   it('does NOT render student items for teacher', () => {
@@ -169,11 +169,11 @@ describe('AdminSidebar — role=admin nav items', () => {
     expect(typeof AdminSidebar).toBe('function');
   });
 
-  it('renders admin nav items: 班級管理/作業管理/系統管理', () => {
+  it('renders admin nav items: 首頁/所有任務/系統管理 (#4140)', () => {
     renderWithRouter(<AdminSidebar collapsed={false} onNavigate={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: /班級管理/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /作業管理/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /首頁/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /所有任務/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /系統管理/ })).toBeTruthy();
   });
 

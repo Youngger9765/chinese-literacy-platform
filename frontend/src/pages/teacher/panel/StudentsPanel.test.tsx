@@ -60,9 +60,9 @@ describe('學生分頁 (#3376)', () => {
     expect(mobileList).toHaveClass('sm:hidden');
     expect(desktopTable).toHaveClass('hidden', 'sm:table');
     expect(within(mobileList).getAllByRole('listitem')).toHaveLength(2);
-    expect(mobileList).toHaveTextContent('已交作業 2 / 2');
+    expect(mobileList).toHaveTextContent('已交任務 2 / 2');
     expect(mobileList).toHaveTextContent('平均分數 86');
-    expect(mobileList).toHaveTextContent('已交作業 0 / 1');
+    expect(mobileList).toHaveTextContent('已交任務 0 / 1');
     expect(mobileList).toHaveTextContent('平均分數 —');
   });
 

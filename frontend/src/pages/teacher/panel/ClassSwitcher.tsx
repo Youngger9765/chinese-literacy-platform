@@ -3,17 +3,28 @@
  *
  * 現場回饋：多班級時容易混淆。頁首常駐一個切換器，切到別班時停在同一個分頁，
  * 老師不必回班級列表再點進來、也不會弄丟正在看的分頁。
+ *
+ * #4140: this is now the class page's title — the class name itself is the
+ * dropdown (班名 ▾), on every screen width. It replaced the persistent
+ * 「我的班級」 column, which was one of the four nav layers teachers could
+ * not read. Options are grouped by grade (teachers often teach several
+ * grades); 已停用 classes come last. With a single class it is plain text.
  */
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { ClassroomResponse, listMyClassrooms } from '../../../services/classroomApi';
+import { compareClassNames, groupClassroomsByGrade } from '../groupClassroomsByGrade';
 
 interface ClassSwitcherProps {
   currentId: number;
+  /** Shown as plain text until the list loads, and when there is nothing to switch to. */
+  currentName: string;
   onSwitch: (classroomId: number) => void;
 }
 
-const ClassSwitcher: React.FC<ClassSwitcherProps> = ({ currentId, onSwitch }) => {
+const titleClass = 'text-xl sm:text-2xl font-bold text-gray-900';
+
+const ClassSwitcher: React.FC<ClassSwitcherProps> = ({ currentId, currentName, onSwitch }) => {
   const { token } = useAuth();
   const [classrooms, setClassrooms] = useState<ClassroomResponse[]>([]);
 
@@ -25,24 +36,35 @@ const ClassSwitcher: React.FC<ClassSwitcherProps> = ({ currentId, onSwitch }) =>
   }, [token]);
 
   // A single class has nothing to switch to; don't add a control that does nothing.
-  if (classrooms.length < 2) return null;
+  if (classrooms.length < 2) {
+    return <h1 className={titleClass}>{currentName}</h1>;
+  }
+
+  const groups = groupClassroomsByGrade(
+    [...classrooms].sort((a, b) => compareClassNames(a.name, b.name)),
+  );
 
   return (
-    <label className="inline-flex items-center gap-2 text-sm text-gray-600">
-      切換班級
+    <h1 className="min-w-0">
+      <label className="sr-only" htmlFor="class-switcher">切換班級</label>
       <select
+        id="class-switcher"
         value={currentId}
         onChange={(e) => onSwitch(Number(e.target.value))}
-        className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-base font-semibold text-gray-900 cursor-pointer"
+        className={`${titleClass} max-w-full truncate rounded-lg border border-transparent bg-transparent py-1 pl-2 pr-8 -ml-2 cursor-pointer hover:border-gray-300 hover:bg-white focus:border-gray-300 focus:bg-white`}
         aria-label="切換班級"
       >
-        {classrooms.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}{c.grade != null ? `（${c.grade} 年級）` : ''}
-          </option>
+        {groups.map((group) => (
+          <optgroup key={group.key} label={group.label}>
+            {group.classrooms.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
-    </label>
+    </h1>
   );
 };
 

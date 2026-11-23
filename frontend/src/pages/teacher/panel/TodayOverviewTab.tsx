@@ -134,7 +134,7 @@ const TodayOverviewTab: React.FC<TodayOverviewTabProps> = ({ classroomId, onOpen
     // Each card loads on its own: one slow or failing source must not blank the page.
     getAssignmentMatrix(token, classroomId)
       .then((d) => !cancelled && setMatrix(d))
-      .catch(() => !cancelled && setError('無法載入作業進度'));
+      .catch(() => !cancelled && setError('無法載入任務進度'));
     getAtRiskStudents(token, classroomId)
       .then((d) => !cancelled && setAtRisk(d))
       // A failed load must not read as "0 students need attention".
@@ -161,7 +161,7 @@ const TodayOverviewTab: React.FC<TodayOverviewTabProps> = ({ classroomId, onOpen
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <SummaryCard
           value={pending === null ? '…' : `${pending} 人次`}
-          label="待交作業"
+          label="待交任務"
           hint={dueToday ? `「${dueToday.title}」今天到期` : '逾期＋今天到期'}
           tone="border-l-[#19A696]"
         />
@@ -188,16 +188,16 @@ const TodayOverviewTab: React.FC<TodayOverviewTabProps> = ({ classroomId, onOpen
       )}
 
       <section className="rounded-2xl border border-gray-200 bg-white p-5">
-        <h3 className="text-lg font-bold text-gray-900">作業進度</h3>
+        <h3 className="text-lg font-bold text-gray-900">任務進度</h3>
         <p className="text-gray-500 text-sm mt-0.5 mb-4">依到期日排序，逾期與今天到期排最前面</p>
         {error && <p className="text-red-600 text-sm">{error}</p>}
         {!matrix && !error && <div className="h-32 rounded-xl bg-gray-100 animate-pulse" />}
-        {matrix && rows.length === 0 && <p className="text-gray-500">這個班級還沒有指派作業</p>}
+        {matrix && rows.length === 0 && <p className="text-gray-500">這個班級還沒有指派任務</p>}
         {rows.length > 0 && (
-          <table className="w-full text-left" aria-label="作業進度">
+          <table className="w-full text-left" aria-label="任務進度">
             <thead>
               <tr className="text-sm text-gray-500 border-b border-gray-200">
-                <th className="py-2 font-medium">作業</th>
+                <th className="py-2 font-medium">任務</th>
                 <th className="py-2 font-medium hidden sm:table-cell">到期日</th>
                 <th className="py-2 font-medium">已交 / 總數</th>
                 <th className="py-2" />

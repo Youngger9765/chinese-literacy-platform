@@ -8,6 +8,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import TeacherLeaguePage from '../TeacherLeaguePage';
 
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -80,7 +81,7 @@ vi.mock('../../../services/leagueApi', async (orig) => ({
 
 describe('TeacherLeaguePage — battle hero renders automatically', () => {
   it('shows the season name, both classrooms, and the chest hint without any click', async () => {
-    render(<TeacherLeaguePage />);
+    render(<MemoryRouter><TeacherLeaguePage /></MemoryRouter>);
 
     expect(await screen.findByText('跨班邀請賽：三年甲班 vs 五年乙班')).toBeInTheDocument();
     expect(screen.getByText('VS')).toBeInTheDocument();
@@ -105,7 +106,7 @@ describe('TeacherLeaguePage — battle hero renders automatically', () => {
     // so TeacherLeaguePage falls back to DEFAULT_THEME_FALLBACK — whose
     // own title IS "跨班賽季". Naively rendering `${activeTheme.title} ·
     // 跨班賽季` produced the visibly duplicated "跨班賽季 · 跨班賽季".
-    render(<TeacherLeaguePage />);
+    render(<MemoryRouter><TeacherLeaguePage /></MemoryRouter>);
     await screen.findByText('跨班邀請賽：三年甲班 vs 五年乙班');
 
     const heading = screen.getByRole('heading', { level: 1 });

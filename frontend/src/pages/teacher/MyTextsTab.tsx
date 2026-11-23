@@ -156,7 +156,7 @@ const MyTextsTab: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold text-gray-800">我的課文</h2>
-          <p className="text-sm text-gray-500 mt-0.5">自建課文庫 — 建立後可在作業中指派給學生</p>
+          <p className="text-sm text-gray-500 mt-0.5">自建課文庫 — 建立後可以指派成任務給學生</p>
         </div>
         <button onClick={openCreateForm} className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -146,7 +146,7 @@ const AddStudentsPanel: React.FC<AddStudentsPanelProps> = ({
           />
           {dupes.length > 0 && (
             <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-              班上會有同名的學生：{dupes.join('、')}。可以照常建立，但作業總表上不好分辨，建議在名字後加註（例如 {dupes[0]}A）
+              班上會有同名的學生：{dupes.join('、')}。可以照常建立，但任務總表上不好分辨，建議在名字後加註（例如 {dupes[0]}A）
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">

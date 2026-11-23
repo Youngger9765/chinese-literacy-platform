@@ -1,9 +1,9 @@
 /**
- * ClassroomDetail — Issue #1943, re-laid out for #3367
+ * ClassroomDetail — Issue #1943, re-laid out for #3367 and #4140
  *
  * Orchestrator: owns all state + data-fetching.
  * Renders via:
- *   - ClassSwitcher        (切換班級，停在同一個分頁)
+ *   - ClassSwitcher        (頁面標題＝班名下拉，切換班級，停在同一個分頁)
  *   - ClassroomHeaderCard  (班級資訊 + 加入代碼 panel)
  *   - 學生名單              (原本是獨立分頁，依現場回饋放進班級頁首，可收合)
  *   - ClassroomTabs        (tab bar + tab content delegation)
@@ -11,7 +11,7 @@
  * 目前分頁與點開的作業記在網址（?tab= / ?assignment=），切班、重新整理、分享連結都不會跑掉。
  */
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   getClassroomDetail,
@@ -28,12 +28,11 @@ import {
 } from '../../services/classroomApi';
 import ClassroomHeaderCard from './ClassroomHeaderCard';
 import ClassroomPkSettingsPanel from './ClassroomPkSettingsPanel';
-import ClassroomTabs, { TabKey, resolveInitialView, resolveTabKey } from './ClassroomTabs';
+import ClassroomTabs, { DEFAULT_TAB, TabKey, resolveInitialView, resolveTabKey } from './ClassroomTabs';
 import StudentListTab from './StudentListTab';
 import SeatNumberDialog from './SeatNumberDialog';
 import { sortStudentsBySeat } from './sortStudentsBySeat';
 import ClassSwitcher from './panel/ClassSwitcher';
-import ClassListSidebar from './panel/ClassListSidebar';
 
 interface ClassroomDetailProps {
   classroomId: number;
@@ -60,7 +59,14 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
   const [error, setError] = useState('');
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = resolveTabKey(searchParams.get('tab'));
+  const rawTab = searchParams.get('tab');
+  // #4140: a class opens on 指派任務 — except a class with no students yet,
+  // whose first job is adding them (班級設定 holds the roster + add dialog).
+  const activeTab: TabKey = rawTab
+    ? resolveTabKey(rawTab)
+    : classroom !== null && classroom.students.length === 0
+      ? 'settings'
+      : DEFAULT_TAB;
   const assignmentParam = searchParams.get('assignment');
   const selectedAssignmentId = assignmentParam ? Number(assignmentParam) || null : null;
   // Junyi-parity: the roster table is always shown; adding students opens a modal.
@@ -69,7 +75,6 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
   const [isSeatDialogOpen, setIsSeatDialogOpen] = useState(false);
   const studentParam = searchParams.get('student');
   const selectedStudentId = studentParam ? Number(studentParam) || null : null;
-  const rawTab = searchParams.get('tab');
   const viewParam = searchParams.get('view');
   const validViews = new Set(['today', 'students', 'at-risk', 'error-heatmap', 'analytics', 'learning']);
   const initialView = (viewParam && validViews.has(viewParam) ? viewParam : null) ?? resolveInitialView(rawTab);
@@ -322,9 +327,15 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
       </svg>
-      返回班級列表
+      回首頁
     </button>
   );
+
+  // #4140: the 跨班賽季 tab moved to 上課工具 (/teacher/league). Keep old
+  // ?tab=league links working by sending them there with this class selected.
+  if (rawTab === 'league') {
+    return <Navigate to={`/teacher/league?classroom=${classroomId}`} replace />;
+  }
 
   // #3378 fix: only show the full-page skeleton on the very first load.
   // Background refreshes (after creating students / an assignment / editing)
@@ -465,10 +476,10 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
   return (
     <div className="flex-1 overflow-y-auto">
       {/*
-       * Junyi-parity layout: full-width tab bar on top, then the persistent
-       * 「我的班級」 column (>= xl, 1280px — below that the app's own left nav
-       * plus this column left too little room, see #3424) and the tab content
-       * filling the rest. Narrower screens get the ClassSwitcher dropdown.
+       * Full-width tab bar on top, then the tab content. #4140 removed the
+       * persistent 「我的班級」 column (#3401/#3424): with the app nav, the
+       * class column, the tabs and 班級數據's own sub-menu, teachers faced four
+       * nav layers at once. Switching class is the title dropdown above.
        */}
       <ClassroomTabs
         activeTab={activeTab}
@@ -482,13 +493,13 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
         initialView={initialView}
         onViewChange={setSelectedView}
         settingsContent={settingsContent}
-        sidebar={<ClassListSidebar currentId={classroomId} onSwitch={switchClassroom} />}
         topSlot={
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3 xl:hidden">
-              <BackButton />
-              <ClassSwitcher currentId={classroomId} onSwitch={switchClassroom} />
-            </div>
+            {/* #4140: the class name is the page title AND the class switcher
+                (one dropdown on every width) — it replaced the persistent class
+                column and the 返回班級列表 link; 首頁 in the main nav goes back. */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <ClassSwitcher currentId={classroomId} currentName={classroom.name} onSwitch={switchClassroom} />
             {/*
              * Issue #3985 (P3/P4 of PRD-junyi-parity.md): Junyi shows 班級代碼＋複製
              * on every classroom sub-page, not just 班級設定. We only had it on the
@@ -515,6 +526,7 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
                 </button>
               </div>
             )}
+            </div>
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
                 {error}

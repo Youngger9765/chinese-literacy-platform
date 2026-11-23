@@ -72,7 +72,7 @@ describe('TodayOverviewTab (#3367)', () => {
 
   it('cards read as number + short name + one line of small print (no sentence labels)', async () => {
     render(<TodayOverviewTab classroomId={9} onOpenAssignment={vi.fn()} onOpenAtRisk={vi.fn()} />);
-    expect(await screen.findByText('待交作業')).toBeInTheDocument();
+    expect(await screen.findByText('待交任務')).toBeInTheDocument();
     expect(screen.getByText('需要關注')).toBeInTheDocument();
     expect(screen.getByText('早期介入中、高風險')).toBeInTheDocument();
     expect(screen.getByText('目前在線')).toBeInTheDocument();

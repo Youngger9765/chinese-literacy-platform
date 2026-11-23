@@ -47,7 +47,7 @@ export const AssignmentExpandedPanel: React.FC<AssignmentExpandedPanelProps> = (
         <span className="text-xs text-gray-500">載入中...</span>
       </div>
     ) : (
-      <p className="text-xs text-gray-500 py-4 text-center">無法載入作業詳情</p>
+      <p className="text-xs text-gray-500 py-4 text-center">無法載入任務詳情</p>
     )}
   </div>
 );

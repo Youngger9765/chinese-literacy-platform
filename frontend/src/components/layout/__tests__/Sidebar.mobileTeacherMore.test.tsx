@@ -89,4 +89,28 @@ describe('Sidebar mobile — teacher gets a 更多 button (#3425)', () => {
     const drawer = screen.getByRole('dialog', { name: '更多導覽選項' });
     expect(within(drawer).getByTestId('notification-bell')).toBeInTheDocument();
   });
+
+  // #4140: 使用說明 moved out of the primary nav — it must still be reachable.
+  it('opening 更多 reveals 使用說明', () => {
+    renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: '更多選項' }));
+    const drawer = screen.getByRole('dialog', { name: '更多導覽選項' });
+    expect(within(drawer).getByRole('button', { name: '使用說明' })).toBeInTheDocument();
+  });
+
+  it('the desktop sidebar footer has 使用說明', () => {
+    const { container } = renderSidebar();
+    const aside = container.querySelector('aside')!;
+    expect(within(aside).getByRole('button', { name: '使用說明' })).toBeInTheDocument();
+  });
+
+  it('the mobile tab bar shows the teacher daily jobs, not 班級管理／作業管理', () => {
+    renderSidebar();
+    const bar = screen.getByRole('navigation', { name: '底部導覽列' });
+    for (const label of ['首頁', '所有任務', '上課工具']) {
+      expect(within(bar).getByRole('button', { name: label })).toBeInTheDocument();
+    }
+    expect(within(bar).queryByRole('button', { name: '班級管理' })).toBeNull();
+    expect(within(bar).queryByRole('button', { name: '作業管理' })).toBeNull();
+  });
 });

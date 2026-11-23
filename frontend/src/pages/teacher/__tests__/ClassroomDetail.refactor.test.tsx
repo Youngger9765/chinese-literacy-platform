@@ -64,7 +64,6 @@ vi.mock('../panel/TodayOverviewTab', () => ({
 }));
 vi.mock('../panel/AssignmentsPanel', () => ({ default: () => <div data-testid="assignments-panel" /> }));
 vi.mock('../panel/ClassSwitcher', () => ({ default: () => null }));
-vi.mock('../panel/ClassListSidebar', () => ({ default: () => null }));
 vi.mock('../panel/StudentsPanel', () => ({ default: () => <div data-testid="students-panel" /> }));
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
@@ -136,11 +135,14 @@ describe('ClassroomDetail (refactor characterization) — render with mock data'
     });
   });
 
-  it('renders 返回班級列表 back button', async () => {
+  // #4140: no 返回班級列表 link — the class name is the page title (and the
+  // class switcher); 首頁 in the main nav goes back to the class cards.
+  it('shows the class name as the page title, without a 返回班級列表 link', async () => {
     renderDetail();
     await waitFor(() => {
-      expect(screen.getByText(/返回班級列表/)).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { name: '三年甲班' }).length).toBeGreaterThan(0);
     });
+    expect(screen.queryByText(/返回班級列表/)).toBeNull();
   });
 
   it('renders join code prominently', async () => {
@@ -311,7 +313,8 @@ describe('ClassroomDetail — student roster in the class header (#3367, collaps
       students: [{ id: 5, name: '小明', email: 'a@b.c', enrolled_at: '2026-01-01T00:00:00Z' }],
     } as never);
     const user = userEvent.setup();
-    renderDetail();
+    // #4140: a class with students opens on 指派任務 — the roster is on 班級設定.
+    renderDetail(42, '/teacher/classroom/42?tab=settings');
     const roster = await screen.findByTestId('student-list-tab');
     expect(roster.getAttribute('data-classroom')).toBe('三年甲班');
     expect(roster.getAttribute('data-add-open')).toBe('false');

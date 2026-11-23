@@ -53,18 +53,31 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
  * <ClassroomPkSettingsPanel>) and links out to these same two pages — see
  * TeacherGameHubPage.tsx. The old routes are untouched.
  */
+/**
+ * #4140: teachers could not read the old menu (four nav layers side by side).
+ * The first level is now the teacher's daily jobs, not the system's sections:
+ * 首頁 (classes + what needs reviewing), 所有任務 (every class's tasks),
+ * 上課工具 (live tools used during a lesson). 班級管理 merged into 首頁 —
+ * the class cards live there. 使用說明 moved to the sidebar footer / the
+ * mobile 「更多」 drawer (Sidebar.tsx) so it no longer competes with the
+ * daily jobs. Flow spec: private/teacher-ux/teacher-flow.md §2.
+ */
 export function getTeacherNavItems(): NavItem[] {
   return [
-    { icon: '🏫', label: '班級管理', path: '/teacher' },
-    { icon: '📋', label: '作業管理', path: '/teacher/assignments' },
+    { icon: '🏠', label: '首頁', path: '/teacher-home' },
+    { icon: '📋', label: '所有任務', path: '/teacher/assignments' },
     {
-      icon: '🎮',
-      label: '遊戲區',
+      icon: '🧰',
+      label: '上課工具',
       path: '/teacher/game-hub',
-      description: '跨班賽季、課堂搶答、班級內 PK 開關',
+      description: '課堂即時、課堂搶答、班級 PK、跨班賽季',
     },
-    // /help had no entry anywhere in the UI until #3142 — it existed only in
-    // the un-authenticated route allowlist, so nobody could reach it.
-    { icon: '❓', label: '使用說明', path: '/help' },
   ];
 }
+
+/**
+ * Secondary teacher links shown in the sidebar footer (desktop) and the
+ * 「更多」 drawer (mobile). /help had no entry anywhere in the UI until
+ * #3142 — keep it reachable even though it is no longer a primary item.
+ */
+export const TEACHER_HELP_ITEM: NavItem = { icon: '❓', label: '使用說明', path: '/help' };

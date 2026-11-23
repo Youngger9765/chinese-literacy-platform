@@ -18,7 +18,7 @@ import React from 'react';
 import HelpPage from '../HelpPage';
 import { HELP_CONTENT, allHelpText } from '../help/helpContent';
 import { resolveActiveSteps } from '../../config/stepConfig';
-import { TeacherSidebar, getTeacherNavItems } from '../../components/layout/TeacherSidebar';
+import { TEACHER_HELP_ITEM } from '../../components/layout/TeacherSidebar';
 import { StudentSidebar, getStudentNavItems } from '../../components/layout/StudentSidebar';
 
 const HELP_PATH = '/help';
@@ -35,11 +35,13 @@ const renderHelp = () =>
   render(<MemoryRouter initialEntries={[HELP_PATH]}><HelpPage /></MemoryRouter>);
 
 describe('入口：做得再好也要點得到', () => {
-  it('教師側邊欄有使用說明入口', () => {
-    render(
-      <MemoryRouter><TeacherSidebar collapsed={false} onNavigate={() => {}} /></MemoryRouter>,
-    );
-    expect(screen.getByText('使用說明')).toBeTruthy();
+  // #4140: 使用說明 left the primary teacher nav (首頁／所有任務／上課工具)
+  // for the sidebar footer and the mobile 「更多」 drawer. Both read this one
+  // item; Sidebar.mobileTeacherMore.test.tsx locks that it actually renders
+  // in both places.
+  it('教師端有使用說明入口（側邊欄底部／手機「更多」）', () => {
+    expect(TEACHER_HELP_ITEM.path).toBe(HELP_PATH);
+    expect(TEACHER_HELP_ITEM.label).toBe('使用說明');
   });
 
   it('學生側邊欄有使用說明入口', () => {
@@ -51,7 +53,7 @@ describe('入口：做得再好也要點得到', () => {
 
   it('手機版 tab bar 的清單也要有 —— 側邊欄項目寫在兩個地方，只改一邊等於沒改', () => {
     for (const [name, items] of [
-      ['teacher', getTeacherNavItems()],
+      ['teacher', [TEACHER_HELP_ITEM]],
       ['student', getStudentNavItems()],
     ] as const) {
       const paths = items.map((i) => i.path);
@@ -60,8 +62,7 @@ describe('入口：做得再好也要點得到', () => {
   });
 
   it('兩個來源的項目必須一致，否則就是又分岔了', () => {
-    const fromComponent = (cls: typeof getTeacherNavItems) => cls().map((i) => i.path).sort();
-    expect(fromComponent(getTeacherNavItems)).toContain(HELP_PATH);
+    const fromComponent = (cls: typeof getStudentNavItems) => cls().map((i) => i.path).sort();
     expect(fromComponent(getStudentNavItems)).toContain(HELP_PATH);
   });
 });

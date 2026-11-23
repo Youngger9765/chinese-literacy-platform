@@ -21,6 +21,7 @@
  * card instead of a stacked form.
  */
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   listMyClassrooms,
@@ -50,6 +51,7 @@ import LeagueBadgeCard from '../../components/league/LeagueBadgeCard';
 import { displayPoints } from '../../components/league/leagueVisuals';
 import { DEFAULT_THEME_FALLBACK, leaguePageHeading } from '../../components/league/leagueTheme';
 import { findBadge } from '../../types/leagueTheme';
+import LeagueProgressTab from './panel/LeagueProgressTab';
 
 const INVITATION_STATUS_LABEL: Record<string, string> = {
   pending: '等待對方接受',
@@ -97,6 +99,10 @@ const secondaryButtonClass =
 
 const TeacherLeaguePage: React.FC = () => {
   const { token, user } = useAuth();
+  // #4140: the class page's 跨班賽季 tab moved here; its old links arrive as
+  // ?classroom=<id> so this page opens on that class.
+  const [searchParams] = useSearchParams();
+  const requestedClassroomId = Number(searchParams.get('classroom')) || null;
   const [classrooms, setClassrooms] = useState<ClassroomResponse[]>([]);
   const [selectedClassroomId, setSelectedClassroomId] = useState<number | null>(null);
   const [invitations, setInvitations] = useState<LeagueInvitation[]>([]);
@@ -173,14 +179,16 @@ const TeacherLeaguePage: React.FC = () => {
       .then((res) => {
         setClassrooms(res.items);
         const owned = res.items.filter((c) => c.teacher_id === user?.id);
-        if (owned.length > 0) setSelectedClassroomId(owned[0].id);
+        const requested = owned.find((c) => c.id === requestedClassroomId);
+        if (requested) setSelectedClassroomId(requested.id);
+        else if (owned.length > 0) setSelectedClassroomId(owned[0].id);
       })
       .catch((err) => {
         if (err instanceof TypeError) setOffline(true);
         else setError(err instanceof Error ? err.message : '載入失敗');
       })
       .finally(() => setLoading(false));
-  }, [token, user?.id]);
+  }, [token, user?.id, requestedClassroomId]);
 
   useEffect(() => {
     if (selectedClassroomId != null) {
@@ -370,6 +378,14 @@ const TeacherLeaguePage: React.FC = () => {
               ))}
             </select>
           </div>
+        )}
+
+        {/* #4140: this class's roster progress (誰尚未參與), formerly the
+            class page's 跨班賽季 tab. */}
+        {selectedClassroomId != null && selectedClassroom?.league && (
+          <section aria-label="本班賽季參與狀況">
+            <LeagueProgressTab classroomId={selectedClassroomId} />
+          </section>
         )}
 
         {/* issue #3607: 跨班賽季 OFF for the selected classroom — page stays

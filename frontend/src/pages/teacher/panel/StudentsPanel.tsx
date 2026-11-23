@@ -271,7 +271,7 @@ const StudentsPanel: React.FC<StudentsPanelProps> = ({ classroomId, selectedStud
                     {s.name}
                   </button>
                   <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div><div className="text-gray-500">已交作業 </div><div className="font-semibold tabular-nums">{s.submitted} / {s.assigned}</div></div>
+                    <div><div className="text-gray-500">已交任務 </div><div className="font-semibold tabular-nums">{s.submitted} / {s.assigned}</div></div>
                     <div><div className="text-gray-500">平均分數 </div><div className="font-semibold tabular-nums">{s.average ?? '—'}</div></div>
                   </div>
                 </li>
@@ -281,7 +281,7 @@ const StudentsPanel: React.FC<StudentsPanelProps> = ({ classroomId, selectedStud
               <thead>
                 <tr className="text-sm text-gray-500 border-b border-gray-200">
                   <th className="py-2 font-medium">學生</th>
-                  <th className="py-2 font-medium">已交作業</th>
+                  <th className="py-2 font-medium">已交任務</th>
                   <th className="py-2 font-medium">平均分數</th>
                 </tr>
               </thead>

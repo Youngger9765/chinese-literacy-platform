@@ -4,7 +4,7 @@
  * Two teachers, two classrooms, the real cross-class invite wizard
  * (teacher A "發出邀請" → teacher B "輸入邀請碼" → "接受邀請"), then a
  * student in classroom A's real `/student/our-class` page (reached via
- * sidebar → 遊戲區 → 跨班賽季, not a direct URL) renders the two-class
+ * sidebar → 上課工具 → 跨班賽季, not a direct URL) renders the two-class
  * standings/BattleHero.
  *
  * For "a student's play updates their score": league points are derived

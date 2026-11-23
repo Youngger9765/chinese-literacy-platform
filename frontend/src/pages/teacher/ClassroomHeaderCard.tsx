@@ -171,17 +171,21 @@ const ClassroomHeaderCard: React.FC<ClassroomHeaderCardProps> = ({
            */}
           <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
             <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-2xl font-bold text-gray-900 wrap-break-word">{classroom.name}</h2>
+              {/* #4140: the class name is already the page title (the class
+                  switcher above the tabs); showing it again here in big type
+                  read as two titles. Kept for screen readers only. */}
+              <h2 className="sr-only">{classroom.name}</h2>
               <button
                 type="button"
                 onClick={onStartEditing}
                 aria-label="編輯班級名稱與年級"
                 title="編輯"
-                className="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer"
+                className="shrink-0 h-9 px-3 inline-flex items-center gap-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer whitespace-nowrap"
               >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
+                編輯班名／年級
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +356,7 @@ const ClassroomHeaderCard: React.FC<ClassroomHeaderCardProps> = ({
             確定要解散「{classroom.name}」嗎？
           </h3>
           <p className="text-sm text-gray-600 mb-6">
-            班級內的作業與指派紀錄將一併刪除，且無法復原
+            班級內的任務與指派紀錄將一併刪除，且無法復原
           </p>
           <div className="flex justify-end gap-3">
             <button

@@ -101,7 +101,7 @@ const TeacherAssignmentsPage: React.FC = () => {
     return (
       <div className="flex-1 overflow-y-auto p-6 sm:p-8">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-bold text-gray-900 mb-6">作業管理</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-6">所有任務</h1>
           <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-6">
             <p>{error}</p>
             <button
@@ -120,7 +120,7 @@ const TeacherAssignmentsPage: React.FC = () => {
     return (
       <div className="flex-1 overflow-y-auto p-6 sm:p-8">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-bold text-gray-900 mb-6">作業管理</h1>
+          <h1 className="text-xl font-bold text-gray-900 mb-6">所有任務</h1>
           <div className="bg-white rounded-2xl shadow-card p-8 text-center text-gray-500">
             <p>尚無班級，請先建立班級。</p>
             <button
@@ -140,7 +140,7 @@ const TeacherAssignmentsPage: React.FC = () => {
     <div className="flex-1 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <h1 className="text-xl font-bold text-gray-900">作業管理</h1>
+          <h1 className="text-xl font-bold text-gray-900">所有任務</h1>
           <label className="flex items-center gap-2 text-sm">
             <span className="text-gray-600">班級：</span>
             <select

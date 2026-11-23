@@ -2,7 +2,7 @@
  * 課堂搶答 (live_quiz) — issue #3685.
  *
  * Three tests:
- *  1. (passing) Teacher real journey (sidebar → 遊戲區 → 課堂搶答 → setup
+ *  1. (passing) Teacher real journey (sidebar → 上課工具 → 課堂搶答 → setup
  *     → 開場) hosting for a real classroom; two enrolled students join via
  *     the real numeric-keypad UI and reach the waiting lobby.
  *  2. (passing, fixed by #3710) Playing a full game to the podium/

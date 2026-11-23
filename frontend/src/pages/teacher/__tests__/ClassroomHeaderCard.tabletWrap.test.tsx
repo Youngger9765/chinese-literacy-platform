@@ -60,14 +60,18 @@ const classroom = {
 };
 
 describe('ClassroomHeaderCard — tablet wrap safety (#3424)', () => {
-  it('name/badges row wraps instead of squeezing the name box', () => {
+  // #4140: the class name became the page title (ClassSwitcher, which
+  // truncates a long name instead of squeezing it); this card keeps the name
+  // for screen readers only, next to a visible 編輯班名／年級 button.
+  it('edit row wraps as a whole; the name is kept for screen readers only', () => {
     render(<ClassroomHeaderCard {...baseProps} classroom={classroom} />);
     const name = screen.getByText('RWD審查-1012');
-    // Junyi-parity header: [name + pencil] and [班級代碼 group] sit in one row that wraps as a whole
+    expect(name.className).toMatch(/\bsr-only\b/);
+    // [edit button] and [班級代碼 group] sit in one row that wraps as a whole
     const row = name.closest('div')!.parentElement!;
     expect(row.className).toMatch(/\bflex-wrap\b/);
-    // v4 name for v3 `break-words` (same overflow-wrap: break-word), #4136
-    expect(name.className).toMatch(/\bwrap-break-word\b/);
+    const edit = screen.getByRole('button', { name: '編輯班級名稱與年級' });
+    expect(edit.className).toMatch(/\bwhitespace-nowrap\b/);
   });
 
   it('join-code button row wraps instead of being clipped by overflow-hidden', () => {

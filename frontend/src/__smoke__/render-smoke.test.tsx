@@ -561,6 +561,6 @@ describe('render-smoke: teacher panel (#3367) mounts without TDZ', () => {
     mountGuard('AssignmentItemStats', <AssignmentItemStats data={{ assignment_id: 1, submitted_count: 0, assigned_count: 0, items: [] }} />);
   });
   it('ClassSwitcher', () => {
-    mountGuard('ClassSwitcher', <ClassSwitcher currentId={1} onSwitch={() => {}} />);
+    mountGuard('ClassSwitcher', <ClassSwitcher currentId={1} currentName="三年甲班" onSwitch={() => {}} />);
   });
 });

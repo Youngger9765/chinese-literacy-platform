@@ -1,22 +1,26 @@
 /**
  * ClassroomTabs — Junyi-style three-tab layout for teacher classrooms (#3384).
  *
- * 班級設定 / 指派任務 / 班級數據
+ * #4140: 指派任務（預設）/ 班級數據 / 班級設定 — the daily view comes first
+ * and is what a class opens on. The 跨班賽季 tab is gone (it moved to 上課工具,
+ * /teacher/league); ClassroomDetail redirects old ?tab=league links there.
+ * The persistent class column is gone too — the class name in the page
+ * header is a dropdown that switches class (ClassSwitcher).
  * 舊連結 ?tab=… 仍可解析到新的三個 canonical keys
  */
 import React from 'react';
 import CoTeachingTab from './CoTeachingTab';
 import AssignmentsPanel from './panel/AssignmentsPanel';
 import ClassDataTab, { type DataView as ClassDataView } from './panel/ClassDataTab';
-import LeagueProgressTab from './panel/LeagueProgressTab';
 
-type TabKey = 'settings' | 'assignments' | 'data' | 'league';
+type TabKey = 'settings' | 'assignments' | 'data';
+
+export const DEFAULT_TAB: TabKey = 'assignments';
 
 export const TABS: { key: TabKey; label: string }[] = [
-  { key: 'settings', label: '班級設定' },
   { key: 'assignments', label: '指派任務' },
   { key: 'data', label: '班級數據' },
-  { key: 'league', label: '跨班賽季' },
+  { key: 'settings', label: '班級設定' },
 ];
 
 const ALL_KEYS = new Set<string>(TABS.map((tab) => tab.key));
@@ -53,9 +57,9 @@ export function resolveInitialView(raw: string | null | undefined): ClassDataVie
 }
 
 export function resolveTabKey(raw: string | null | undefined): TabKey {
-  if (!raw) return 'settings';
+  if (!raw) return DEFAULT_TAB;
   if (ALL_KEYS.has(raw)) return raw as TabKey;
-  return LEGACY_TAB_KEYS[raw] ?? 'settings';
+  return LEGACY_TAB_KEYS[raw] ?? DEFAULT_TAB;
 }
 
 interface ClassroomTabsProps {
@@ -70,9 +74,7 @@ interface ClassroomTabsProps {
   initialView?: string | null;
   onViewChange?: (view: string) => void;
   settingsContent: React.ReactNode;
-  /** Junyi-parity layout: persistent class column next to the tab content (>= xl). */
-  sidebar?: React.ReactNode;
-  /** Rendered above the tab content (class switcher on narrow screens, errors). */
+  /** Rendered above the tab content (class name / switcher, join code, errors). */
   topSlot?: React.ReactNode;
 }
 
@@ -127,7 +129,6 @@ const ClassroomTabs: React.FC<ClassroomTabsProps> = ({
   initialView,
   onViewChange,
   settingsContent,
-  sidebar,
   topSlot,
 }) => (
   <div className="min-h-full flex flex-col">
@@ -147,11 +148,8 @@ const ClassroomTabs: React.FC<ClassroomTabsProps> = ({
       ))}
     </nav>
 
-    <div className="flex-1 xl:flex xl:items-stretch">
-      {sidebar && (
-        <aside className="hidden xl:block w-52 shrink-0 bg-white border-r border-gray-200">{sidebar}</aside>
-      )}
-      <div className="flex-1 min-w-0 p-4 sm:p-6 xl:p-5 space-y-4">
+    <div className="flex-1">
+      <div className="min-w-0 p-4 sm:p-6 xl:p-5 space-y-4">
         {topSlot}
         <div className="bg-white rounded-2xl shadow-card max-w-[1200px]">
     {activeTab === 'settings' && (
@@ -181,7 +179,6 @@ const ClassroomTabs: React.FC<ClassroomTabsProps> = ({
       />
     )}
 
-    {activeTab === 'league' && <LeagueProgressTab classroomId={classroomId} />}
         </div>
       </div>
     </div>

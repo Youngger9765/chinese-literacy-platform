@@ -20,8 +20,18 @@ function matchesAnyPrefix(pathname: string, prefixes: string[]): boolean {
 
 /** Returns true when the current pathname matches the nav item's path. */
 export function isActive(pathname: string, path: string): boolean {
-  if (path === '/student' || path === '/teacher-home') {
+  if (path === '/student') {
     return pathname === path;
+  }
+  // #4140: 首頁 now holds the class cards, so it stays active inside a class
+  // and on a student's report reached from it (/teacher redirects here too).
+  if (path === '/teacher-home') {
+    return (
+      pathname === '/teacher-home' ||
+      pathname === '/teacher' ||
+      /^\/teacher\/classroom\/\d+/.test(pathname) ||
+      pathname.startsWith('/teacher/students/')
+    );
   }
   // /teacher matches only dashboard and classroom detail
   if (path === '/teacher') {

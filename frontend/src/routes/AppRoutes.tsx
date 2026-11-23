@@ -23,7 +23,7 @@ import {
   LibraryPage,
   WritePage,
   ClassroomDetailPage,
-  TeacherDashboardPage,
+  TeacherClassesRedirect,
 } from '../pages/app/InlinePages';
 import PageLoader from '../components/ui/PageLoader';
 import { PARENT_PORTAL_ENABLED } from '../config/featureFlags';
@@ -250,13 +250,14 @@ const AppRoutes: React.FC = () => (
           </ProtectedRoute>
         }
       />
+      {/* #4140: 班級管理 merged into 首頁 (/teacher-home) — the class cards and
+          the 建立班級 dialog live there now. Old links (and intent:'create'
+          state from them) are carried over by the redirect. */}
       <Route
         path="/teacher"
         element={
           <ProtectedRoute>
-            <AppShell>
-              <TeacherDashboardPage />
-            </AppShell>
+            <TeacherClassesRedirect />
           </ProtectedRoute>
         }
       />
