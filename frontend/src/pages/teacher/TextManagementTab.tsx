@@ -23,6 +23,12 @@ interface TextManagementTabProps {
   classroomId: number;
 }
 
+/**
+ * #4140: this is a class's self-study shelf (課文庫 → 班級自學書架). Its
+ * actions say 「上架」, not 「指派」 — 「指派課文」 next to 「指派任務」 was the
+ * step teachers mixed up most (see the help page's gotcha): only a task
+ * creates work students must hand in.
+ */
 const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) => {
   const { token } = useAuth();
 
@@ -133,7 +139,7 @@ const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) =>
       if (err instanceof TeacherApiError) {
         setTextsError(err.message);
       } else {
-        setTextsError('指派課文失敗');
+        setTextsError('上架課文失敗');
       }
     } finally {
       setAssigningTextId(null);
@@ -218,7 +224,7 @@ const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) =>
       {/* Assign button row */}
       <div className="p-5 border-b border-gray-100 flex items-center justify-between">
         <span className="text-sm text-gray-500">
-          已指派 {assignedTexts.length} 篇課文
+          書架上有 {assignedTexts.length} 篇課文
         </span>
         {!showAssignSelector && (
           <button
@@ -231,7 +237,7 @@ const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) =>
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
-            指派課文
+            上架課文
           </button>
         )}
       </div>
@@ -240,7 +246,7 @@ const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) =>
       {showAssignSelector && (
         <div className="p-5 border-b border-gray-100 bg-gray-50/50">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm font-bold text-gray-900">選擇課文指派</h4>
+            <h4 className="text-sm font-bold text-gray-900">選擇要上架的課文</h4>
             <button
               onClick={handleCloseAssignSelector}
               className="text-sm text-gray-500 hover:text-gray-700 cursor-pointer"
@@ -266,7 +272,7 @@ const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) =>
               </button>
             </div>
           ) : availableStories.length === 0 ? (
-            <p className="text-xs text-gray-400 py-4">所有課文皆已指派</p>
+            <p className="text-xs text-gray-400 py-4">所有課文都已上架</p>
           ) : (
             <div className="max-h-64 overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded-lg bg-white">
               {availableStories.map((story) => (
@@ -290,7 +296,7 @@ const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) =>
                     disabled={assigningTextId === story.id}
                     className="px-3 py-1 rounded-md bg-[#2A73C2] hover:bg-[#2668B0] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                   >
-                    {assigningTextId === story.id ? '指派中...' : '指派'}
+                    {assigningTextId === story.id ? '上架中...' : '上架'}
                   </button>
                 </div>
               ))}
@@ -314,8 +320,8 @@ const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) =>
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
             </svg>
           </div>
-          <p className="text-sm font-medium text-gray-700 mb-1">尚未指派課文</p>
-          <p className="text-xs text-gray-500">點選「指派課文」為班級指定學習內容</p>
+          <p className="text-sm font-medium text-gray-700 mb-1">書架上還沒有課文</p>
+          <p className="text-xs text-gray-500">點選「上架課文」，學生就能在自學圖書館看到</p>
         </div>
       ) : (
         <>
@@ -327,7 +333,7 @@ const TextManagementTab: React.FC<TextManagementTabProps> = ({ classroomId }) =>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-gray-900 truncate">{text.title}</p>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span className="text-xs text-gray-400">指派於 {formatDate(text.assigned_at)}</span>
+                    <span className="text-xs text-gray-400">上架於 {formatDate(text.assigned_at)}</span>
                     {tagData?.difficulty_level && DIFFICULTY_LABEL[tagData.difficulty_level] && (
                       <span className={`text-xs font-medium px-1.5 py-0.5 rounded-sm ${DIFFICULTY_LABEL[tagData.difficulty_level].className}`}>
                         {DIFFICULTY_LABEL[tagData.difficulty_level].label}

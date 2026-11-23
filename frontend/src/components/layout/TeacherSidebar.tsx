@@ -57,8 +57,8 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
  * #4140: teachers could not read the old menu (four nav layers side by side).
  * The first level is now the teacher's daily jobs, not the system's sections:
  * 首頁 (classes + what needs reviewing), 所有任務 (every class's tasks),
- * 上課工具 (live tools used during a lesson). 班級管理 merged into 首頁 —
- * the class cards live there. 使用說明 moved to the sidebar footer / the
+ * 課文庫 (browse / try / assign lessons), 上課工具 (live tools used during a
+ * lesson). 班級管理 merged into 首頁 — the class cards live there. 使用說明 moved to the sidebar footer / the
  * mobile 「更多」 drawer (Sidebar.tsx) so it no longer competes with the
  * daily jobs. Flow spec: private/teacher-ux/teacher-flow.md §2.
  */
@@ -66,6 +66,7 @@ export function getTeacherNavItems(): NavItem[] {
   return [
     { icon: '🏠', label: '首頁', path: '/teacher-home' },
     { icon: '📋', label: '所有任務', path: '/teacher/assignments' },
+    { icon: '📚', label: '課文庫', path: '/teacher/library' },
     {
       icon: '🧰',
       label: '上課工具',

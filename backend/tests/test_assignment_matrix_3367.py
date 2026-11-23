@@ -16,7 +16,7 @@ from app.main import app
 from app.database import get_db
 from app.models import Base
 from app.models.user import Role, UserRole
-from app.models.school import School, Classroom, ClassroomStudent
+from app.models.school import School, Classroom, ClassroomStudent, ClassroomTeacher
 from app.models.session import LearningSession
 from app.models.assignment import Assignment, AssignmentSubmission
 
@@ -445,3 +445,84 @@ def test_account_label_prefers_username_then_strips_the_student_domain():
     assert _account(SimpleNamespace(username="srjdv53", email="srjdv53@student.lingoleap.local")) == "srjdv53"
     assert _account(SimpleNamespace(username=None, email="srjdv56@student.lingoleap.local")) == "srjdv56"
     assert _account(SimpleNamespace(username=None, email="kid@example.com")) == "kid@example.com"
+
+
+class TestTeacherAssignmentsOverview:
+    """#4140: GET /teacher/assignments — every task across the teacher's classes
+    for the 「所有任務」 page, with the same counts the matrix shows."""
+
+    def _get(self, client, token):
+        return client.get("/api/teacher/assignments", headers=auth_header(token))
+
+    def _for(self, body, classroom_id):
+        return {i["id"]: i for i in body["items"] if i["classroom_id"] == classroom_id}
+
+    def test_lists_tasks_with_the_matrix_counts(self, client, teacher, seeded):
+        resp = self._get(client, teacher["token"])
+        assert resp.status_code == 200
+        items = self._for(resp.json(), seeded["cid"])
+        a1, a2 = items[seeded["a1"]], items[seeded["a2"]]
+        # a1: s0 submitted, s1 in progress, s2 not started, s3 never assigned
+        assert (a1["assigned_count"], a1["submitted_count"]) == (3, 1)
+        # a2: s0's latest attempt is graded, s1 submitted
+        assert (a2["assigned_count"], a2["submitted_count"]) == (2, 2)
+        assert a1["title"] == "贏得喝采的輸家"
+        assert a1["classroom_name"] == "Matrix Class"
+        assert a1["is_active"] is True and a1["classroom_active"] is True
+
+    def test_counts_match_the_matrix_cells(self, client, teacher, seeded):
+        matrix = client.get(f"/api/teacher/classrooms/{seeded['cid']}/assignment-matrix",
+                            headers=auth_header(teacher["token"])).json()
+        items = self._for(self._get(client, teacher["token"]).json(), seeded["cid"])
+        for a in matrix["assignments"]:
+            cells = [c for c in matrix["cells"] if c["assignment_id"] == a["id"]]
+            assert items[a["id"]]["assigned_count"] == sum(c["state"] != "not_assigned" for c in cells)
+            assert items[a["id"]]["submitted_count"] == sum(c["state"] == "completed" for c in cells)
+
+    def test_other_teacher_does_not_see_them(self, client, other_teacher, seeded):
+        body = self._get(client, other_teacher["token"]).json()
+        assert self._for(body, seeded["cid"]) == {}
+
+    def test_accepted_co_teacher_sees_them_pending_does_not(self, client, school_id, seeded):
+        co = _register_user(client, "mx_co")
+        db = TestingSessionLocal()
+        link = ClassroomTeacher(classroom_id=seeded["cid"], teacher_id=co["user_id"], status="pending")
+        db.add(link)
+        db.commit()
+        try:
+            assert self._for(self._get(client, co["token"]).json(), seeded["cid"]) == {}
+            link.status = "accepted"
+            db.commit()
+            assert set(self._for(self._get(client, co["token"]).json(), seeded["cid"])) == {seeded["a1"], seeded["a2"]}
+        finally:
+            db.delete(link)
+            db.commit()
+            db.close()
+
+    def test_a_student_who_left_the_class_is_not_counted(self, client, teacher, students, school_id):
+        cid = _seed_classroom(teacher["user_id"], school_id)
+        stayer, leaver = students[0]["user_id"], students[1]["user_id"]
+        _enroll_student(cid, stayer)
+        _enroll_student(cid, leaver)
+        aid = _seed_assignment(cid, teacher["user_id"], "離班測試")
+        _seed_submission(aid, stayer, "submitted", score=80.0)
+        _seed_submission(aid, leaver, "submitted", score=80.0)
+        db = TestingSessionLocal()
+        db.query(ClassroomStudent).filter(ClassroomStudent.classroom_id == cid,
+                                          ClassroomStudent.student_id == leaver).delete()
+        db.commit()
+        db.close()
+        item = self._for(self._get(client, teacher["token"]).json(), cid)[aid]
+        assert (item["assigned_count"], item["submitted_count"]) == (1, 1)
+
+    def test_teacher_with_no_classes_gets_an_empty_list(self, client):
+        lonely = _register_user(client, "mx_lonely")
+        assert self._get(client, lonely["token"]).json() == {"items": [], "total": 0}
+
+    def test_unauthenticated(self, client):
+        assert client.get("/api/teacher/assignments").status_code == 401
+
+    def test_over_the_limit_is_refused(self, client, teacher, seeded, monkeypatch):
+        from app.routes.teacher import teacher_assignment_matrix as m
+        monkeypatch.setattr(m, "_OVERVIEW_ASSIGNMENT_LIMIT", 1)
+        assert self._get(client, teacher["token"]).status_code == 400

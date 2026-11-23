@@ -68,7 +68,7 @@ const ParentDashboard = lazy(() => import('../pages/parent/ParentDashboard'));
 const StudentHome = lazy(() => import('../pages/student/StudentHome'));
 const TeacherHome = lazy(() => import('../pages/teacher/TeacherHome'));
 const StudentPreviewPage = lazy(() => import('../pages/teacher/StudentPreviewPage'));
-const TeacherMyTextsPage = lazy(() => import('../pages/teacher/TeacherMyTextsPage'));
+const TeacherLibraryPage = lazy(() => import('../pages/teacher/TeacherLibraryPage'));
 const TeacherAssignmentsPage = lazy(() => import('../pages/teacher/TeacherAssignmentsPage'));
 const TeacherLeaguePage = lazy(() => import('../pages/teacher/TeacherLeaguePage'));
 const StudentOurClassPage = lazy(() => import('../pages/student/StudentOurClassPage'));
@@ -271,13 +271,23 @@ const AppRoutes: React.FC = () => (
           </ProtectedRoute>
         }
       />
+      {/* #4140: 課文庫 — browse / 試做 / 指派 lessons, class self-study shelves,
+          and 自建教材 (the old /teacher/my-texts, which had no entry in the UI). */}
+      <Route
+        path="/teacher/library"
+        element={
+          <ProtectedRoute>
+            <AppShell>
+              <TeacherLibraryPage />
+            </AppShell>
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/teacher/my-texts"
         element={
           <ProtectedRoute>
-            <AppShell>
-              <TeacherMyTextsPage />
-            </AppShell>
+            <Navigate to="/teacher/library?view=mine" replace />
           </ProtectedRoute>
         }
       />

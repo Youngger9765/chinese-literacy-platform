@@ -797,6 +797,33 @@ export function getAssignmentItemStats(
   return get(`/api/teacher/assignments/${assignmentId}/item-stats`);
 }
 
+// ── Every task across the teacher's classes — 「所有任務」 (#4140) ─────────────
+
+export interface TeacherAssignmentOverviewItem {
+  id: number;
+  title: string;
+  story_id: string | null;
+  classroom_id: number;
+  classroom_name: string;
+  grade: number | null;
+  classroom_active: boolean;
+  due_date: string | null;
+  is_active: boolean;
+  created_at: string | null;
+  /** Same counts as the class matrix: enrolled students given the task / latest attempt submitted. */
+  assigned_count: number;
+  submitted_count: number;
+}
+
+export interface TeacherAssignmentOverviewResponse {
+  items: TeacherAssignmentOverviewItem[];
+  total: number;
+}
+
+export function listTeacherAssignments(_token: string): Promise<TeacherAssignmentOverviewResponse> {
+  return get('/api/teacher/assignments');
+}
+
 // ── One student's results across a class's assignments (#3376) ──────────────
 
 export interface StudentAssignmentRow {

@@ -169,7 +169,7 @@ const AssignmentMatrixGrid: React.FC<AssignmentMatrixGridProps> = ({ data, onOpe
       <div className="space-y-3">
         <p className="flex items-center gap-2 rounded-lg bg-sky-50 text-sky-900 px-4 py-3 text-base">
           <span aria-hidden="true" className="w-5 h-5 shrink-0 rounded-full border-2 border-sky-500 text-sky-600 text-xs font-bold leading-4 text-center">i</span>
-          按「建立任務」選一課派給學生，開始建立這個班的第一份任務
+          按「指派任務」選一課派給學生，開始建立這個班的第一份任務
         </p>
         <div className="inline-block border border-gray-200 rounded-xl overflow-hidden">
           <table className="text-base" aria-label="班級任務總表">

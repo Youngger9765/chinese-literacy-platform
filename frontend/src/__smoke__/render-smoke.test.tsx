@@ -87,6 +87,9 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'k' }),
   useParams: () => ({}),
+  // #4140: AssignmentsPanel reads ?from=; without this it threw a non-TDZ
+  // error that mountGuard swallows, so the panel was not really mounted.
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
   Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   NavLink: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));

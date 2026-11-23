@@ -93,11 +93,13 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
       assignment: tab === 'assignments' ? searchParams.get('assignment') : null,
       student: tab === 'data' ? searchParams.get('student') : null,
       view: tab === 'data' ? searchParams.get('view') : null,
+      // #4140: ?from=all (opened from 所有任務) only applies to the task it opened.
+      from: null,
     });
   const setSelectedStudent = (id: number | null) =>
-    updateParams({ tab: 'data', assignment: null, student: id === null ? null : String(id) });
+    updateParams({ tab: 'data', assignment: null, student: id === null ? null : String(id), from: null });
   const setSelectedAssignment = (id: number | null) =>
-    updateParams({ tab: 'assignments', assignment: id === null ? null : String(id), view: null });
+    updateParams({ tab: 'assignments', assignment: id === null ? null : String(id), view: null, from: null });
   const setSelectedView = (view: string) => updateParams({ tab: 'data', view });
   const switchClassroom = (id: number) => navigate(`/teacher/classroom/${id}?tab=${activeTab}`);
 

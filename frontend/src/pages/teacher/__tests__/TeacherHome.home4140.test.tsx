@@ -11,6 +11,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import * as classroomApi from '../../../services/classroomApi';
 import type { ClassroomResponse } from '../../../services/classroomApi';
 import { compareClassNames, groupClassroomsByGrade } from '../groupClassroomsByGrade';
+import { newestRunningTaskByClass } from '../TeacherHome';
 
 vi.mock('../../../services/classroomApi', async () => {
   const actual = await vi.importActual<typeof classroomApi>('../../../services/classroomApi');
@@ -23,6 +24,24 @@ vi.mock('../../../services/classroomApi', async () => {
 });
 
 vi.mock('../PendingInvitationsBanner', () => ({ default: () => null }));
+vi.mock('../assign/AssignTaskDialog', () => ({
+  default: ({ open }: { open: boolean }) => (open ? <div data-testid="assign-dialog" /> : null),
+}));
+vi.mock('../../../services/teacherApi', async (orig) => ({
+  ...(await orig<typeof import('../../../services/teacherApi')>()),
+  listTeacherAssignments: vi.fn(async () => ({
+    items: [
+      // newest first: the closed one is skipped, the newest active one wins
+      { id: 92, title: '已關閉的任務', classroom_id: 13, classroom_name: '四甲', grade: 4, classroom_active: true,
+        story_id: '1', due_date: null, is_active: false, created_at: '2026-11-03T00:00:00Z', assigned_count: 2, submitted_count: 0 },
+      { id: 91, title: '贏得喝采的輸家', classroom_id: 13, classroom_name: '四甲', grade: 4, classroom_active: true,
+        story_id: '1', due_date: null, is_active: true, created_at: '2026-11-02T00:00:00Z', assigned_count: 25, submitted_count: 18 },
+      { id: 90, title: '更舊的任務', classroom_id: 13, classroom_name: '四甲', grade: 4, classroom_active: true,
+        story_id: '1', due_date: null, is_active: true, created_at: '2026-11-01T00:00:00Z', assigned_count: 25, submitted_count: 25 },
+    ],
+    total: 3,
+  })),
+}));
 vi.mock('../../../components/teacher/SchoolSwitcher', () => ({ default: () => null }));
 
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -106,6 +125,21 @@ describe('compareClassNames (#4140)', () => {
   });
 });
 
+describe('newestRunningTaskByClass (#4140)', () => {
+  const t = (id: number, over: Record<string, unknown>) =>
+    ({ id, classroom_id: 1, is_active: true, due_date: null, ...over }) as never;
+  it('prefers a running task over a newer past-due one, and skips closed ones', () => {
+    const now = new Date('2026-11-24T00:00:00Z');
+    const items = [t(3, { is_active: false }), t(2, { due_date: '2026-11-01T00:00:00Z' }), t(1, { due_date: '2026-12-01T00:00:00Z' })];
+    expect(newestRunningTaskByClass(items, now).get(1)?.id).toBe(1);
+  });
+  it('falls back to the newest past-due task when nothing is running', () => {
+    const now = new Date('2026-11-24T00:00:00Z');
+    const items = [t(2, { due_date: '2026-11-10T00:00:00Z' }), t(1, { due_date: '2026-11-01T00:00:00Z' })];
+    expect(newestRunningTaskByClass(items, now).get(1)?.id).toBe(2);
+  });
+});
+
 describe('TeacherHome — 首頁 is the class list (#4140)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -141,6 +175,20 @@ describe('TeacherHome — 首頁 is the class list (#4140)', () => {
     expect(screen.queryByText('管理班級')).toBeNull();
     expect(screen.queryByText('查看報告')).toBeNull();
     expect(screen.queryByText('學生總數')).toBeNull();
+  });
+
+  it('shows the class\'s newest running task on its card; one tap opens its result page', async () => {
+    renderHome();
+    const task = await screen.findByRole('button', { name: '四甲 進行中的任務：贏得喝采的輸家，已交 18 / 25' });
+    expect(screen.queryByText('已關閉的任務')).toBeNull();
+    fireEvent.click(task);
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/classroom/13');
+  });
+
+  it('has a 「＋ 指派任務」 button that opens the shared dialog', async () => {
+    renderHome();
+    fireEvent.click(await screen.findByRole('button', { name: '＋ 指派任務' }));
+    expect(screen.getByTestId('assign-dialog')).toBeInTheDocument();
   });
 
   it('opens a class from its card', async () => {

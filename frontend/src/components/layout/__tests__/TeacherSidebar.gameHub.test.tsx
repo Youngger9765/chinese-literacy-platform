@@ -31,10 +31,11 @@ describe('getTeacherNavItems — game-hub consolidation (#3633)', () => {
     expect(items.find((i) => i.label === '課堂搶答')).toBeUndefined();
   });
 
-  it('is exactly 首頁／所有任務／上課工具, in that order (#4140)', () => {
+  it('is exactly 首頁／所有任務／課文庫／上課工具, in that order (#4140)', () => {
     expect(getTeacherNavItems().map((i) => [i.label, i.path])).toEqual([
       ['首頁', '/teacher-home'],
       ['所有任務', '/teacher/assignments'],
+      ['課文庫', '/teacher/library'],
       ['上課工具', '/teacher/game-hub'],
     ]);
   });

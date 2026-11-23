@@ -50,7 +50,7 @@ describe('AssignmentMatrixGrid (#3367)', () => {
 
   it('with no assignments yet, says what to do and still lists the students (Junyi parity)', () => {
     render(<AssignmentMatrixGrid data={{ ...data, assignments: [], cells: [] }} onOpenAssignment={vi.fn()} />);
-    expect(screen.getByText(/按「建立任務」選一課派給學生/)).toBeInTheDocument();
+    expect(screen.getByText(/按「指派任務」選一課派給學生/)).toBeInTheDocument();
     const table = screen.getByRole('table', { name: '班級任務總表' });
     for (const s of data.students) expect(within(table).getByText(s.name)).toBeInTheDocument();
   });
