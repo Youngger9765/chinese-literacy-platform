@@ -17,7 +17,6 @@ import * as classroomApi from '../../../services/classroomApi';
 // --- Mocks ---
 
 vi.mock('../panel/ClassSwitcher', () => ({ default: () => null }));
-vi.mock('../panel/TodayOverviewTab', () => ({ default: () => null }));
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ token: 'test-token', user: { id: 1, role: 'teacher' } }),
 }));
@@ -42,13 +41,8 @@ vi.mock('../../../services/classroomApi', () => ({
 }));
 
 // Stub child tabs to avoid deep render
-vi.mock('../StudentProgressTab', () => ({ default: () => <div data-testid="student-progress-tab" /> }));
 vi.mock('../TextManagementTab', () => ({ default: () => <div data-testid="text-management-tab" /> }));
 vi.mock('../StudentListTab', () => ({ default: () => <div data-testid="student-list-tab" /> }));
-vi.mock('../ClassroomAnalytics', () => ({ default: () => <div data-testid="classroom-analytics" /> }));
-vi.mock('../CrossTextAnalytics', () => ({ default: () => <div data-testid="cross-text-analytics" /> }));
-vi.mock('../../components/teacher/AtRiskStudents', () => ({ default: () => <div data-testid="at-risk-students" /> }));
-vi.mock('../ErrorHeatmapTab', () => ({ default: () => <div data-testid="error-heatmap-tab" /> }));
 vi.mock('../CoTeachingTab', () => ({ default: () => <div data-testid="co-teaching-tab" /> }));
 
 const MOCK_CLASSROOM = {

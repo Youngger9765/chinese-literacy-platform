@@ -1,21 +1,18 @@
 /**
- * 學生分頁 (#3376)
+ * StudentDetail — one student's tasks (#3376).
  *
- * 一張簡單的名單：每位學生交了幾份、平均幾分。點名字 → 這位學生每份任務的
- * 狀態、分數、三個部分、唸錯的字（老師回饋：「看不到他們究竟錯了哪些」）。
- * 刻意只放老師每天會看的東西；完整學習曲線、標籤、指導紀錄在「更多 → 詳細學習紀錄」。
+ * Each task's status, score, the three parts and the characters they misread
+ * (老師回饋：「看不到他們究竟錯了哪些」), each with a link to the answer record.
+ * #4140: the class roster that used to live in this file moved to
+ * roster/StudentRoster; StudentDetail is the core of the student page
+ * (roster/StudentPage), which adds 需要關注 and 學習歷程 around it. 學習歷程
+ * lists every practice session (self-practice included, with 報告／對話), so
+ * the separate 自主練習 list that used to sit here was dropped as a duplicate.
  */
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
-import {
-  AssignmentMatrixResponse,
-  StudentAssignmentsResponse,
-  StudentSession,
-  getAssignmentMatrix,
-  getStudentAssignments,
-  getStudentSessions,
-} from '../../../services/teacherApi';
+import { StudentAssignmentsResponse, getStudentAssignments } from '../../../services/teacherApi';
 import { CellBadge, distinctTitles, isOverdue } from './AssignmentMatrixGrid';
 
 /**
@@ -38,12 +35,6 @@ function AnswerRecordLink({ studentId, sessionId }: { studentId: number; session
   );
 }
 
-interface StudentsPanelProps {
-  classroomId: number;
-  selectedStudentId: number | null;
-  onSelectStudent: (id: number | null) => void;
-}
-
 const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v)}`);
 
 export function StudentDetail({
@@ -52,6 +43,9 @@ export function StudentDetail({
   onBack,
   onlyAssignmentId,
   backLabel = '← 回學生名單',
+  subtitle,
+  actions,
+  intro,
 }: {
   classroomId: number;
   studentId: number;
@@ -59,6 +53,12 @@ export function StudentDetail({
   /** Opened from one assignment: show only that one (codex screen audit #6). */
   onlyAssignmentId?: number;
   backLabel?: string;
+  /** #4140 student page: e.g. 「12 號 · s1203」 under the name. */
+  subtitle?: string;
+  /** #4140 student page: buttons next to the name (推薦練習／留言／標籤). */
+  actions?: React.ReactNode;
+  /** #4140 student page: shown above the task table (需要關注). */
+  intro?: React.ReactNode;
 }) {
   const { token } = useAuth();
   const [data, setData] = useState<StudentAssignmentsResponse | null>(null);
@@ -73,21 +73,6 @@ export function StudentDetail({
       .catch(() => setError('無法載入這位學生的任務'));
   }, [token, classroomId, studentId]);
 
-  // Self-practice sessions (not linked to any assignment) — matrix/assignment
-  // screens have no path to this data at all otherwise. Fetched separately
-  // from `data` (assignment rows) since it's a different endpoint/shape; the
-  // dedup against assignment-linked session ids happens below, once both are
-  // loaded.
-  const [sessions, setSessions] = useState<StudentSession[] | null>(null);
-
-  useEffect(() => {
-    if (!token) return;
-    setSessions(null);
-    getStudentSessions(token, studentId)
-      .then(setSessions)
-      .catch(() => setSessions([]));
-  }, [token, studentId]);
-
   return (
     <div className="space-y-4">
       <button type="button" onClick={onBack} className="text-sm text-gray-500 hover:text-gray-800 cursor-pointer">
@@ -101,18 +86,17 @@ export function StudentDetail({
           .map((r) => ({ ...r, title: titles.get(r.assignment_id) ?? r.title }));
         // Every part empty for every row: one sentence instead of columns of dashes (codex screen audit #1).
         const noParts = rows.every((r) => r.reading_accuracy === null && r.comprehension === null && r.vocab === null && r.error_chars.length === 0);
-        // Self-practice = a session NOT already linked to one of this
-        // student's assignment rows. Hidden when viewing a single assignment
-        // (onlyAssignmentId) since that's a narrower, assignment-only context.
-        const assignmentSessionIds = new Set(
-          data.rows.map((r) => r.session_id).filter((id): id is number => id !== null),
-        );
-        const selfPracticeSessions = !onlyAssignmentId
-          ? (sessions ?? []).filter((s) => !assignmentSessionIds.has(s.id))
-          : [];
         return (
         <>
-          <h3 className="text-xl font-bold text-gray-900">{data.student_name}</h3>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-xl font-bold text-gray-900">{data.student_name}</h3>
+              {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
+            </div>
+            {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+          </div>
+          {intro}
+          <h4 className="text-base font-semibold text-gray-900 pt-1">任務紀錄</h4>
           {rows.length === 0 ? (
             <p className="text-gray-500">這個班級還沒有指派任務</p>
           ) : (
@@ -185,125 +169,9 @@ export function StudentDetail({
           ) : (
             <p className="text-sm text-gray-500">「—」代表這份任務沒有記錄到那一部分</p>
           )}
-          {selfPracticeSessions.length > 0 && (
-            <div className="space-y-2 pt-2">
-              <h4 className="text-base font-semibold text-gray-900">自主練習</h4>
-              <ul className="space-y-2" aria-label="自主練習紀錄">
-                {selfPracticeSessions.map((s) => (
-                  <li
-                    key={s.id}
-                    className="rounded-xl border border-gray-200 p-3 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-medium text-gray-900 truncate">{s.story_title ?? '（未知課文）'}</p>
-                      <p className="text-xs text-gray-500">
-                        {s.status === 'completed'
-                          ? `已完成${s.overall_score !== null ? ` · ${Math.round(s.overall_score)} 分` : ''}`
-                          : '進行中'}
-                      </p>
-                    </div>
-                    <Link
-                      to={`/teacher/students/${studentId}/sessions/${s.id}/report`}
-                      className="shrink-0 inline-flex items-center gap-0.5 px-2 py-1 rounded-sm text-xs font-medium text-[#11806F] border border-[#19A696]/30 hover:bg-[#19A696]/10 transition-colors"
-                    >
-                      查看報告
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
         </>
         );
       })()}
     </div>
   );
 }
-
-/** Per-student summary from the class matrix: submitted count and average score. */
-export function summarizeStudents(matrix: AssignmentMatrixResponse) {
-  return matrix.students.map((s) => {
-    const cells = matrix.cells.filter((c) => c.student_id === s.id && c.state !== 'not_assigned');
-    const done = cells.filter((c) => c.state === 'completed');
-    const scores = done.map((c) => c.score).filter((v): v is number => v !== null);
-    return {
-      id: s.id,
-      name: s.name,
-      submitted: done.length,
-      assigned: cells.length,
-      average: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null,
-    };
-  });
-}
-
-const StudentsPanel: React.FC<StudentsPanelProps> = ({ classroomId, selectedStudentId, onSelectStudent }) => {
-  const { token } = useAuth();
-  const [matrix, setMatrix] = useState<AssignmentMatrixResponse | null>(null);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!token) return;
-    getAssignmentMatrix(token, classroomId)
-      .then(setMatrix)
-      .catch(() => setError('無法載入學生名單'));
-  }, [token, classroomId]);
-
-  if (selectedStudentId !== null) {
-    return (
-      <div className="p-5">
-        <StudentDetail classroomId={classroomId} studentId={selectedStudentId} onBack={() => onSelectStudent(null)} />
-      </div>
-    );
-  }
-
-  return (
-    <div className="p-5">
-      {error && <p className="text-red-600">{error}</p>}
-      {!matrix && !error && <div className="h-40 rounded-xl bg-gray-100 animate-pulse" />}
-      {matrix && (() => {
-        const students = summarizeStudents(matrix);
-        return (
-          <>
-            <ul className="sm:hidden space-y-3" aria-label="學生名單（手機）">
-              {students.map((s) => (
-                <li key={s.id} className="rounded-xl border border-gray-200 p-4 space-y-2">
-                  <button type="button" onClick={() => onSelectStudent(s.id)} className="font-semibold text-[#11806F] hover:underline cursor-pointer">
-                    {s.name}
-                  </button>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div><div className="text-gray-500">已交任務 </div><div className="font-semibold tabular-nums">{s.submitted} / {s.assigned}</div></div>
-                    <div><div className="text-gray-500">平均分數 </div><div className="font-semibold tabular-nums">{s.average ?? '—'}</div></div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <table className="hidden sm:table w-full text-left" aria-label="學生名單">
-              <thead>
-                <tr className="text-sm text-gray-500 border-b border-gray-200">
-                  <th className="py-2 font-medium">學生</th>
-                  <th className="py-2 font-medium">已交任務</th>
-                  <th className="py-2 font-medium">平均分數</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((s) => (
-                  <tr key={s.id} className="border-b border-gray-100">
-                    <td className="py-3">
-                      <button type="button" onClick={() => onSelectStudent(s.id)} className="font-semibold text-[#11806F] hover:underline cursor-pointer">
-                        {s.name}
-                      </button>
-                    </td>
-                    <td className="py-3 tabular-nums">{s.submitted} / {s.assigned}</td>
-                    <td className="py-3 tabular-nums">{s.average ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        );
-      })()}
-    </div>
-  );
-};
-
-export default StudentsPanel;

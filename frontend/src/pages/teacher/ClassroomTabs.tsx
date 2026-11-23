@@ -71,8 +71,8 @@ interface ClassroomTabsProps {
   onSelectAssignment: (id: number | null) => void;
   selectedStudentId: number | null;
   onSelectStudent: (id: number | null) => void;
+  /** Legacy 班級數據 ?view= value (only at-risk still means something). */
   initialView?: string | null;
-  onViewChange?: (view: string) => void;
   settingsContent: React.ReactNode;
   /** Rendered above the tab content (class name / switcher, join code, errors). */
   topSlot?: React.ReactNode;
@@ -127,7 +127,6 @@ const ClassroomTabs: React.FC<ClassroomTabsProps> = ({
   selectedStudentId,
   onSelectStudent,
   initialView,
-  onViewChange,
   settingsContent,
   topSlot,
 }) => (
@@ -173,9 +172,8 @@ const ClassroomTabs: React.FC<ClassroomTabsProps> = ({
         classroomId={classroomId}
         selectedStudentId={selectedStudentId}
         onSelectStudent={onSelectStudent}
-        onSelectAssignment={onSelectAssignment}
         initialView={initialView ?? undefined}
-        onViewChange={onViewChange}
+        onAddStudents={() => onTabChange('settings')}
       />
     )}
 

@@ -100,7 +100,6 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
     updateParams({ tab: 'data', assignment: null, student: id === null ? null : String(id), from: null });
   const setSelectedAssignment = (id: number | null) =>
     updateParams({ tab: 'assignments', assignment: id === null ? null : String(id), view: null, from: null });
-  const setSelectedView = (view: string) => updateParams({ tab: 'data', view });
   const switchClassroom = (id: number) => navigate(`/teacher/classroom/${id}?tab=${activeTab}`);
 
   // Edit state
@@ -493,7 +492,6 @@ const ClassroomDetail: React.FC<ClassroomDetailProps> = ({ classroomId, onBack, 
         selectedStudentId={selectedStudentId}
         onSelectStudent={setSelectedStudent}
         initialView={initialView}
-        onViewChange={setSelectedView}
         settingsContent={settingsContent}
         topSlot={
           <>
