@@ -627,6 +627,99 @@ _MCQ_ANSWER_KEYS = (
 )
 
 
+# #4181：沒登入的人只會被放行到「讀全文做記號」「重點朗讀」，只用課文與朗讀資料。
+# 習題類模組（語詞填空、聚光燈、文白比對、自我挑戰…）帶答案，對匿名一律拿掉；
+# 登入學生照舊拿得到（學生端本機批改）。每個 StoryDetail 欄位都必須歸進下面兩組之一，
+# 新增欄位沒歸類時 tests/test_anon_story_answers_4181.py 會紅，避免預設外洩。
+_ANON_WITHHELD_FIELDS = frozenset({
+    "fill_in_blank", "strategy_exercise", "spotlight_v2", "lesson_content",
+    "story_structure_table", "story_structure_rows",
+    "vocab_review", "word_matching", "sentence_matching", "self_challenge",
+    "keypoints_followup_questions", "writing_practice",
+})
+_ANON_ALLOWED_FIELDS = frozenset({
+    "id", "lesson_number", "title", "grade", "grade_code", "lesson_no", "series", "lesson_seq",
+    "genre", "category", "char_count", "thumbnail_url", "reading_strategy",
+    "reading_strategy_explained", "has_key_reading", "part_rounds", "intro", "lesson_uid",
+    "paragraphs", "source_line", "inline_table", "inline_tables", "comparison_table", "summary_table",
+    "underlined_terms", "vocabulary",
+    "multiple_choice",  # 另由 _strip_mcq_answers 拿掉 answer / explanation 等
+    "vocab_bank", "knowledge_video_url", "video_links", "reading_benchmark", "key_reading",
+    "repeat_rounds",  # 匿名時由 _anon_rounds 白名單過濾（登入者照舊）
+    "key_readings", "text_type", "source_file", "step_sequence", "reading_strategy_type",
+    "layout_mode", "images", "manifest_sections", "worksheet_intro", "lesson_intro",
+    "worksheet_pdf_url", "worksheet_docx_url", "worksheet_available", "tables", "resources",
+    "classical_text", "modern_translation", "intro_guide", "goal_box",
+    "self_check_before_reading", "cross_text_banner",
+    "multi_text_parts",  # 匿名只留課文與朗讀（第 2、3 篇要讀），習題類鍵由 _anon_multi_text_parts 白名單過濾
+})
+# 多文本課與多輪課（repeat_rounds）的每一篇／每一輪自帶習題（理解題、重點表、聚光燈、語詞填空、
+# 閱讀接力、摘要填空…），而且前端會把該輪的模組覆蓋到頂層用。匿名只要讀全文與朗讀，
+# 所以這兩處用「白名單」：新增的模組預設不送，不靠黑名單追著補。
+_ANON_ROUND_KEYS = frozenset({
+    "full_text_annotate", "key_reading", "paragraphs", "underlined_terms", "vocabulary", "vocab_bank",
+    "summary_table",
+})
+_ANON_PART_KEYS = frozenset({
+    "part_no", "part_of", "lesson_heading", "課文作者", "學習單", "header_level", "header_material_form",
+    "header_strategy", "header_part", "part_badge", "part_note", "title_line", "reading_prompt",
+    "body", "key_reading",
+})
+_ANON_PART_BODY_KEYS = frozenset({
+    "paragraphs", "paragraph_count", "running_char_counts", "inline_marked_terms", "underlined_terms",
+    "summary_table",
+})
+
+
+def _deep_strip_answers(node):
+    """摘要表要顯示給訪客讀（FullTextAnnotate 會畫），但挖空格的答案與教師版說明不能送。"""
+    if isinstance(node, dict):
+        return {
+            k: _deep_strip_answers(v)
+            for k, v in node.items()
+            if not (k in ("answer", "answers", "answer_carrier") or (isinstance(k, str) and k.endswith("blanks")))
+        }
+    if isinstance(node, list):
+        return [_deep_strip_answers(v) for v in node]
+    return node
+
+
+def _anon_round(mods):
+    if not isinstance(mods, dict):
+        return mods
+    out = {k: v for k, v in mods.items() if k in _ANON_ROUND_KEYS}
+    # 讀全文模組裡夾帶摘要表（blanks / answer / 教師版答案說明）；匿名只要段落與記號，不要摘要表
+    if "summary_table" in out:
+        out["summary_table"] = _deep_strip_answers(out["summary_table"])
+    fta = out.get("full_text_annotate")
+    if isinstance(fta, dict) and "summary_table" in fta:
+        out["full_text_annotate"] = {**fta, "summary_table": _deep_strip_answers(fta["summary_table"])}
+    return out
+
+
+def _anon_rounds(rounds):
+    if not rounds:
+        return rounds
+    return {slug: _anon_round(mods) for slug, mods in rounds.items()}
+
+
+def _anon_multi_text_parts(parts):
+    if not parts:
+        return parts
+    out = []
+    for p in parts:
+        if not isinstance(p, dict):
+            out.append(p)
+            continue
+        q = {k: v for k, v in p.items() if k in _ANON_PART_KEYS}
+        if isinstance(q.get("body"), dict):
+            q["body"] = {k: v for k, v in q["body"].items() if k in _ANON_PART_BODY_KEYS}
+            if "summary_table" in q["body"]:
+                q["body"]["summary_table"] = _deep_strip_answers(q["body"]["summary_table"])
+        out.append(q)
+    return out
+
+
 def _strip_mcq_answers(items):
     if not items:
         return items
@@ -697,7 +790,7 @@ def get_story(story_id: str, token: str | None = Depends(oauth2_scheme)):
     key_reading = story.get("key_reading")
 
     logged_in = _has_valid_login(token)  # #3555
-    return StoryDetail(
+    detail = StoryDetail(
         id=story["id"],
         lesson_number=story["lesson_number"],
         title=story["title"],
@@ -799,6 +892,13 @@ def get_story(story_id: str, token: str | None = Depends(oauth2_scheme)):
         keypoints_followup_questions=story.get("keypoints_followup_questions"),
         writing_practice=story.get("writing_practice"),
     )
+    if not logged_in:  # #4181：匿名不送習題類模組
+        update = {f: None for f in _ANON_WITHHELD_FIELDS}
+        update["summary_table"] = _deep_strip_answers(detail.summary_table)
+        update["multi_text_parts"] = _anon_multi_text_parts(detail.multi_text_parts)
+        update["repeat_rounds"] = _anon_rounds(detail.repeat_rounds)
+        detail = detail.model_copy(update=update)
+    return detail
 
 
 # ── ⑤ 文章重點表 AI endpoint (#615) ──────────────────────────────────────────

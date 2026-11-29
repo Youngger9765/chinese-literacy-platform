@@ -685,8 +685,9 @@ class TestGetStoryDetailEndpoint:
     def test_lesson_1_has_fill_in_blank(self, client):
         resp = client.get(f"/api/stories/{FIRST_LESSON_ID}")
         data = resp.json()
+        # #4181：匿名拿不到習題答案，欄位仍在但為空；登入後的內容見 test_anon_story_answers_4181.py
         assert "fill_in_blank" in data
-        assert isinstance(data["fill_in_blank"], list)
+        assert data["fill_in_blank"] in (None, [])
 
     def test_lesson_1_has_multiple_choice(self, client):
         resp = client.get(f"/api/stories/{FIRST_LESSON_ID}")
