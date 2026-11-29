@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
 from pathlib import Path
 
@@ -29,6 +30,7 @@ CALIBRATION_TTL_SECONDS = 600
 READY_MAX_SD = 0.6
 READY_MIN_LESSONS = 3
 _cache: dict = {"at": 0.0, "value": None}
+_recalc_lock = threading.Lock()
 
 
 def reset_calibration_cache() -> None:
@@ -67,11 +69,27 @@ def _calibration(db: Session):
     offline = load_offline_calibration()
     if offline is not None:
         return offline
-    now = time.monotonic()
-    if _cache["value"] is None or now - _cache["at"] > CALIBRATION_TTL_SECONDS:
-        _cache["value"] = calibrate_items(first_attempts(db), min_n=MIN_ITEM_RESPONSES)
-        _cache["at"] = now
-    return _cache["value"]
+    snap = _cache["value"]
+    if snap is not None and time.monotonic() - _cache["at"] <= CALIBRATION_TTL_SECONDS:
+        return snap
+    # #4182：過期瞬間只讓一個請求重算（全表掃描）。已有舊值時其他請求直接拿舊值不排隊；
+    # 還沒有任何值（冷啟動）才等那一個算完，避免每個請求各掃一次全表
+    stale = _cache["value"]
+    if not _recalc_lock.acquire(blocking=stale is None):
+        return stale
+    try:
+        if not _fresh():
+            fresh_value = calibrate_items(first_attempts(db), min_n=MIN_ITEM_RESPONSES)
+            _cache["value"] = fresh_value
+            _cache["at"] = time.monotonic()
+            return fresh_value
+        return _cache["value"] if _cache["value"] is not None else stale
+    finally:
+        _recalc_lock.release()
+
+
+def _fresh() -> bool:
+    return _cache["value"] is not None and time.monotonic() - _cache["at"] <= CALIBRATION_TTL_SECONDS
 
 
 def first_attempts(db: Session, user_id: int | None = None) -> list[tuple[str, str, bool]]:
