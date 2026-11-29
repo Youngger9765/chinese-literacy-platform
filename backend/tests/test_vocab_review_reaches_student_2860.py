@@ -46,7 +46,11 @@ def _count_in_source(module: str, require_grid: bool = False) -> int:
 def details():
     c = TestClient(app)
     ids = [s["id"] for s in c.get("/api/stories", params={"page_size": 300}).json()["stories"]]
-    return [c.get(f"/api/stories/{i}").json() for i in ids]
+    # #4181：匿名拿不到習題類模組（詞語複習找字表含答案路徑），「送到學生手上」要用登入身分驗
+    from app.auth.jwt import create_access_token
+
+    headers = {"Authorization": "Bearer " + create_access_token(1)}
+    return [c.get(f"/api/stories/{i}", headers=headers).json() for i in ids]
 
 
 def test_teacher_grid_reaches_the_detail_endpoint(details):
