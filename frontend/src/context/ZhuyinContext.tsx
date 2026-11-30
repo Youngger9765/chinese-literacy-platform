@@ -428,11 +428,23 @@ export const ZhuyinProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const answers = lessonTable?.answers ?? _EMPTY_ANSWERS;
   const hardChars = lessonTable?.hard ?? _EMPTY_HARD;
 
+  // #4181：後端對沒登入的人只給「課文」的注音，習題（聚光燈、選擇題、重點表…）的注音要登入身分才給。
+  // 所以抓表一定要帶 token；token 可能晚於課程載入才就緒（重新整理後還原登入），
+  // 用 ref 讀最新值，並在 token 變動時重抓目前這一課。
+  const authTokenRef = useRef<string | null | undefined>(authToken);
+  authTokenRef.current = authToken;
+  const lastLessonUidRef = useRef<string | null>(null);
+
   const loadLessonZhuyin = useCallback(async (lessonUid: string) => {
+    lastLessonUidRef.current = lessonUid;
     // 先清掉上一課 —— 任何失敗路徑都不可以留著別課的難字（見上面的註解）
     setLessonTable((prev) => (prev && prev.uid === lessonUid ? prev : null));
     try {
-      const res = await fetch(`${API_BASE}/api/lessons/${encodeURIComponent(lessonUid)}/zhuyin`);
+      const tok = authTokenRef.current;
+      const res = await fetch(
+        `${API_BASE}/api/lessons/${encodeURIComponent(lessonUid)}/zhuyin`,
+        tok ? { headers: { Authorization: `Bearer ${tok}` } } : undefined,
+      );
       if (!res.ok) return;   // 404 = 這課還沒產表 → 靜靜走 fallback
       const data = await res.json();
       const m = new Map<string, string[]>();
@@ -455,6 +467,14 @@ export const ZhuyinProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // fail-open：拿不到表就走 fallback。漏標只是少一排注音，標錯是教錯讀音
     }
   }, []);
+
+  // 登入狀態變了（還原登入、登出）→ 目前這一課的表要重抓，否則登入學生會一直拿著訪客版的表
+  const prevTokenRef = useRef<string | null | undefined>(authToken);
+  useEffect(() => {
+    if (prevTokenRef.current === authToken) return;
+    prevTokenRef.current = authToken;
+    if (lastLessonUidRef.current) void loadLessonZhuyin(lastLessonUidRef.current);
+  }, [authToken, loadLessonZhuyin]);
 
   /**
    * 說明面板的內容（#3257）—— 難字模式的判定法對使用者一直是隱形的。
