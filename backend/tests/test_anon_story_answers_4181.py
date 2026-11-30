@@ -128,3 +128,57 @@ def test_anonymous_rounds_and_multi_text_parts_keep_reading_content(client, stud
     assert any(set(m) - stories_route._ANON_ROUND_KEYS for r in logged_rounds for m in r.values())
     parts = client.get("/api/stories/20144", headers=auth).json().get("multi_text_parts") or []
     assert any(set(p) - stories_route._ANON_PART_KEYS for p in parts)
+
+
+# ── 注音端點是第二道門：複審實測匿名可從 /lessons/{uid}/zhuyin 拿到 1898 筆答案與解析原文 ──
+import glob as _glob  # noqa: E402
+import re as _re  # noqa: E402
+
+_ZHUYIN_ANSWER_SEGS = {"answer", "answers", "answer_carrier", "explanation", "teacher_note", "blanks"}
+_ZHUYIN_MODULES = {
+    "multiple_choice", "fill_in_blank", "spotlight_v2", "spotlight", "keypoints", "keypoints_followup_questions",
+    "story_structure_table", "vocab_application", "vocab_definitions", "vocab_review", "word_matching",
+    "sentence_matching", "self_challenge", "comprehension", "reading_relay",
+}
+
+
+def _zhuyin_segments(section: str):
+    return [s for s in _re.split(r"[.\[\]:#]+", section.replace("served:", "")) if s]
+
+
+def _lesson_uids():
+    here = os.path.join(os.path.dirname(__file__), "..", "data", "lessons")
+    return sorted(os.path.basename(p) for p in _glob.glob(os.path.join(here, "L*")))
+
+
+def test_anonymous_zhuyin_does_not_serve_answer_text_for_every_lesson(client):
+    uids = _lesson_uids()
+    assert len(uids) >= 170
+    leaks = []
+    for uid in uids:
+        r = client.get(f"/api/lessons/{uid}/zhuyin")
+        if r.status_code != 200:
+            continue
+        for t in r.json()["texts"]:
+            segs = _zhuyin_segments(t["section"])
+            bad = (set(segs) & _ZHUYIN_ANSWER_SEGS) or (set(segs) & _ZHUYIN_MODULES) or any(s.endswith("_blanks") for s in segs)
+            if bad:
+                leaks.append((uid, t["section"]))
+    assert not leaks, f"匿名注音端點仍送出習題／答案段落（前 10 筆）：{leaks[:10]}"
+
+
+def test_anonymous_zhuyin_still_serves_reading_text(client):
+    """正向對照：課名與讀全文、重點朗讀的段落還在，否則上一條只是端點壞了。"""
+    r = client.get("/api/lessons/L0001/zhuyin")
+    uid = "L0001" if r.status_code == 200 else _lesson_uids()[0]
+    texts = client.get(f"/api/lessons/{uid}/zhuyin").json()["texts"]
+    firsts = {_zhuyin_segments(t["section"])[0] for t in texts}
+    assert "title" in firsts and "full_text_annotate" in firsts, firsts
+
+
+def test_logged_in_zhuyin_keeps_exercise_text(client, student1):
+    """正向對照：登入學生拿得到完整對照表（習題的注音要靠它）。"""
+    uid = next(u for u in _lesson_uids() if client.get(f"/api/lessons/{u}/zhuyin").status_code == 200)
+    anon = client.get(f"/api/lessons/{uid}/zhuyin").json()["texts"]
+    full = client.get(f"/api/lessons/{uid}/zhuyin", headers=auth_header(student1["token"])).json()["texts"]
+    assert len(full) > len(anon)

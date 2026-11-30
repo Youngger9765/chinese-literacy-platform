@@ -1089,8 +1089,36 @@ async def grade_story_structure_endpoint(
     return result
 
 
+# #4181 複審：注音對照表會把「每一段字」連欄位路徑一起送出，包含挖空答案與選擇題解析。
+# 匿名（QR 訪客）只需要課名與讀全文、重點朗讀的段落；其餘一律不送（白名單，新模組預設不送）。
+_ANON_ZHUYIN_FIRST = frozenset({
+    "title", "series", "text_type", "genre", "intro", "goal_box", "paragraphs", "full_text_annotate",
+    "key_reading", "manifest_sections", "reading_strategy", "reading_strategy_explained", "underlined_terms",
+    "vocabulary", "classical_text", "modern_translation", "summary_table", "inline_tables", "resources",
+    "video_links", "reading_benchmark", "repeat_rounds", "multi_text_parts",
+})
+_ANON_ZHUYIN_ANSWER_SEGS = frozenset({"answer", "answers", "answer_carrier", "explanation", "teacher_note", "blanks"})
+
+
+def _anon_zhuyin_section_ok(section: str) -> bool:
+    import re
+
+    segs = [x for x in re.split(r"[.\[\]:#]+", (section or "").replace("served:", "")) if x]
+    if not segs or segs[0] not in _ANON_ZHUYIN_FIRST:
+        return False
+    if any(x in _ANON_ZHUYIN_ANSWER_SEGS or x.endswith("_blanks") for x in segs):
+        return False
+    if segs[0] == "repeat_rounds":  # repeat_rounds.<slug>.<模組>...
+        return len(segs) > 2 and segs[2] in _ANON_ROUND_KEYS
+    if segs[0] == "multi_text_parts":  # multi_text_parts[i].<鍵>...
+        if len(segs) < 3 or segs[2] not in _ANON_PART_KEYS:
+            return False
+        return segs[2] != "body" or (len(segs) > 3 and segs[3] in _ANON_PART_BODY_KEYS)
+    return True
+
+
 @router.get("/lessons/{lesson_uid}/zhuyin")
-def get_lesson_zhuyin(lesson_uid: str):
+def get_lesson_zhuyin(lesson_uid: str, token: str | None = Depends(oauth2_scheme)):
     """這一課的逐字注音對照表（#3218）。
 
     ## 為什麼是後端給而不是前端算
@@ -1115,6 +1143,9 @@ def get_lesson_zhuyin(lesson_uid: str):
     # 判定在後端是因為它要知道**這篇課文的年級**；前端只拿結果，不重算。
     # 有錯字紀錄時前端仍然優先用錯字（#3224），這裡是 fallback。
     hard = lesson_hard_chars(lesson_uid)
+    texts = raw["texts"]
+    if not _has_valid_login(token):  # #4181：匿名不送習題與答案的注音段落
+        texts = [t for t in texts if _anon_zhuyin_section_ok(t["section"])]
     return {
         "lesson_uid": raw["lesson_uid"],
         "hard": "".join(sorted(hard)) if hard is not None else "",
@@ -1124,7 +1155,7 @@ def get_lesson_zhuyin(lesson_uid: str):
             # 位置語意不變：第 i 個字元 == 第 i 個 **UTF-16 單位**，與前端 `text[i]` 一致。
             {"section": t["section"], "slug": t["slug"], "idx": t["idx"],
              "text": t["text"], "n": t["n"], "ssz": t["ssz"]}
-            for t in raw["texts"]
+            for t in texts
         ],
     }
 
