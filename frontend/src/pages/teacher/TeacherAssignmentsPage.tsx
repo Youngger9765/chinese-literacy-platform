@@ -6,7 +6,9 @@
  * it opened on the first class in the list, not the one the teacher came
  * from. Teachers often teach 4+ classes across grades, so it is now one list
  * of every task, filterable by class and status; a row opens that task's
- * result page inside its class. ?classroom=<id> (old links) pre-filters.
+ * result page inside its class. ?classroom=<id> (old links, and the class
+ * page's 「已關閉的任務」 link) pre-filters; ?status= keeps the status filter,
+ * so 「← 回所有任務」 from a task comes back to the same filtered list.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -14,10 +16,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { TeacherAssignmentOverviewItem, listTeacherAssignments } from '../../services/teacherApi';
 import { isPastDue } from '../../utils/dueDate';
 import AssignTaskDialog from './assign/AssignTaskDialog';
+import { STATUS_FILTERS, allTasksBackSearch, asStatusFilter, type StatusFilter, type TaskStatus } from './allTasksFilters';
 import { compareClassNames } from './groupClassroomsByGrade';
-
-export type TaskStatus = 'open' | 'overdue' | 'closed';
-type StatusFilter = TaskStatus | 'all';
 
 export function taskStatus(item: Pick<TeacherAssignmentOverviewItem, 'is_active' | 'due_date'>, now = new Date()): TaskStatus {
   if (!item.is_active) return 'closed';
@@ -36,10 +36,11 @@ const TeacherAssignmentsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const classroomParam = Number(searchParams.get('classroom')) || null;
+  // null until the teacher picks one (or a link sets it): then the default below applies.
+  const status = asStatusFilter(searchParams.get('status'));
 
   const [items, setItems] = useState<TeacherAssignmentOverviewItem[] | null>(null);
   const [error, setError] = useState('');
-  const [status, setStatus] = useState<StatusFilter | null>(null);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -86,8 +87,19 @@ const TeacherAssignmentsPage: React.FC = () => {
     setSearchParams(next, { replace: true });
   };
 
-  const openTask = (it: TeacherAssignmentOverviewItem) =>
-    navigate(`/teacher/classroom/${it.classroom_id}?tab=assignments&assignment=${it.id}&from=all`);
+  const setStatus = (s: StatusFilter) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('status', s);
+    setSearchParams(next, { replace: true });
+  };
+
+  const openTask = (it: TeacherAssignmentOverviewItem) => {
+    const back = allTasksBackSearch(searchParams.toString());
+    navigate(
+      `/teacher/classroom/${it.classroom_id}?tab=assignments&assignment=${it.id}&from=all`
+        + (back ? `&back=${encodeURIComponent(back.slice(1))}` : ''),
+    );
+  };
 
   return (
     <div className="flex-1 overflow-y-auto p-6 sm:p-8">
@@ -123,7 +135,7 @@ const TeacherAssignmentsPage: React.FC = () => {
               </select>
             </label>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="任務狀態">
-              {(['open', 'overdue', 'closed', 'all'] as StatusFilter[]).map((s) => (
+              {STATUS_FILTERS.map((s) => (
                 <button
                   key={s}
                   type="button"

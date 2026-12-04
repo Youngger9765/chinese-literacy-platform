@@ -24,10 +24,12 @@ vi.mock('../../../../services/assignmentApi', async (orig) => ({
   deleteAssignment: (...a: unknown[]) => deleteAssignment(...a),
 }));
 
+const getAssignmentItemStats = vi.fn();
 vi.mock('../../../../services/teacherApi', async (orig) => ({
   ...(await orig<typeof import('../../../../services/teacherApi')>()),
-  getAssignmentItemStats: vi.fn(async () => ({ assignment_id: 7, submitted_count: 1, assigned_count: 3, items: [] })),
+  getAssignmentItemStats: (...a: unknown[]) => getAssignmentItemStats(...a),
 }));
+const STATS = { assignment_id: 7, submitted_count: 1, assigned_count: 3, items: [] };
 
 vi.mock('../AssignmentItemStats', () => ({ default: () => <div data-testid="item-stats" /> }));
 vi.mock('../../AssignmentDetailPanel', () => ({ default: () => <div data-testid="grading-panel" /> }));
@@ -77,6 +79,7 @@ function renderPanel(onChanged = vi.fn(), onBack = vi.fn()) {
 describe('TaskResultPanel (#4140)', () => {
   beforeEach(() => {
     getAssignmentDetail.mockReset().mockResolvedValue(detail());
+    getAssignmentItemStats.mockReset().mockResolvedValue(STATS);
     updateAssignment.mockReset().mockResolvedValue({});
     deleteAssignment.mockReset().mockResolvedValue(undefined);
   });
@@ -135,5 +138,43 @@ describe('TaskResultPanel (#4140)', () => {
     renderPanel();
     expect(await screen.findByText('已關閉')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '重新開放' })).toBeInTheDocument();
+  });
+
+  describe('這份任務全班常錯字', () => {
+    it('lists the characters the most students misread, with how many', async () => {
+      getAssignmentItemStats.mockResolvedValue({
+        ...STATS, reading_count: 1,
+        common_error_chars: [{ char: '喝', student_count: 1 }, { char: '采', student_count: 1 }],
+      });
+      renderPanel();
+      const block = await screen.findByRole('region', { name: '這份任務全班常錯字' });
+      expect(block).toHaveTextContent('1 位已交學生的朗讀裡，最多人唸錯的字');
+      expect(within(block).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['喝1 人', '采1 人']);
+    });
+
+    it('says so when everyone who read got every character right', async () => {
+      getAssignmentItemStats.mockResolvedValue({ ...STATS, reading_count: 1, common_error_chars: [] });
+      renderPanel();
+      expect(await screen.findByText('已交的學生朗讀時都沒有唸錯字')).toBeInTheDocument();
+    });
+
+    it('is not shown for a task nobody read aloud in (or an older backend)', async () => {
+      renderPanel();
+      await screen.findByTestId('item-stats');
+      expect(screen.queryByRole('region', { name: '這份任務全班常錯字' })).toBeNull();
+    });
+
+    it('is not shown before anyone has handed in', async () => {
+      getAssignmentDetail.mockResolvedValue(detail({
+        submissions_by_student: [
+          { student_id: 103, student_name: '小美', latest_status: 'pending', latest_score: null, latest_attempt_number: 1,
+            attempts: [attempt({})] },
+        ],
+      }));
+      getAssignmentItemStats.mockResolvedValue({ ...STATS, reading_count: 1, common_error_chars: [{ char: '喝', student_count: 1 }] });
+      renderPanel();
+      await screen.findByText(/還沒有人交/);
+      expect(screen.queryByRole('region', { name: '這份任務全班常錯字' })).toBeNull();
+    });
   });
 });

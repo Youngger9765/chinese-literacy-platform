@@ -4,7 +4,8 @@
  * What a teacher asks first about one task, top to bottom
  * (private/teacher-ux/teacher-flow.md §5 任務結果頁):
  *   1. 誰還沒交 / 逾期
- *   2. 哪一大題全班最弱 (AssignmentItemStats — weakest highlighted)
+ *   2. 哪一大題全班最弱 (AssignmentItemStats — weakest highlighted), and the
+ *      characters the most students misread in this task (這份任務全班常錯字)
  *   3. every student with a 「批閱」 button that opens their work
  * Managing the task (rename, due date, close / reopen, delete, CSV) lives in
  * this page's header, and scoring / comments / 標記完成 (AssignmentDetailPanel)
@@ -29,6 +30,7 @@ import { isPastDue } from '../../../utils/dueDate';
 import AssignmentDetailPanel from '../AssignmentDetailPanel';
 import { AssignmentInlineEdit } from '../components/AssignmentInlineEdit';
 import AssignmentItemStats from './AssignmentItemStats';
+import ErrorCharList from './ErrorCharList';
 import { TaskResultRow, downloadAssignmentCsv, taskResultCsv } from './assignmentCsv';
 
 interface TaskResultPanelProps {
@@ -277,13 +279,23 @@ const TaskResultPanel: React.FC<TaskResultPanelProps> = ({ assignmentId, onBack,
         )}
       </section>
 
-      {/* 2. 逐大題 */}
-      <section aria-label="逐大題全班表現">
+      {/* 2. 逐大題 + 常錯字 */}
+      <section aria-label="逐大題全班表現" className="space-y-4">
         {statsError && <p className="text-red-600 text-sm">{statsError}</p>}
         {stats ? (
           doneCount > 0 ? <AssignmentItemStats data={stats} /> : <p className="text-sm text-gray-500">還沒有人交，交了之後這裡會顯示全班哪一大題最弱</p>
         ) : (
           !statsError && <div className="h-32 rounded-xl bg-gray-100 animate-pulse" />
+        )}
+        {/* Only when someone who submitted has a reading result — a task without
+            a reading step has nothing to say here. */}
+        {stats && doneCount > 0 && (stats.reading_count ?? 0) > 0 && (
+          <ErrorCharList
+            title="這份任務全班常錯字"
+            hint={`${stats.reading_count} 位已交學生的朗讀裡，最多人唸錯的字`}
+            items={(stats.common_error_chars ?? []).map((c) => ({ char: c.char, note: `${c.student_count} 人` }))}
+            emptyText="已交的學生朗讀時都沒有唸錯字"
+          />
         )}
       </section>
 

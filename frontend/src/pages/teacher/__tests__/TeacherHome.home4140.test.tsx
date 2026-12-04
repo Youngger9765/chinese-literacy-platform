@@ -11,7 +11,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import * as classroomApi from '../../../services/classroomApi';
 import type { ClassroomResponse } from '../../../services/classroomApi';
 import { compareClassNames, groupClassroomsByGrade } from '../groupClassroomsByGrade';
-import { newestRunningTaskByClass } from '../TeacherHome';
+import { newestRunningTaskByClass, teacherGreetingName } from '../TeacherHome';
 
 vi.mock('../../../services/classroomApi', async () => {
   const actual = await vi.importActual<typeof classroomApi>('../../../services/classroomApi');
@@ -137,6 +137,15 @@ describe('newestRunningTaskByClass (#4140)', () => {
     const now = new Date('2026-11-24T00:00:00Z');
     const items = [t(2, { due_date: '2026-11-10T00:00:00Z' }), t(1, { due_date: '2026-11-01T00:00:00Z' })];
     expect(newestRunningTaskByClass(items, now).get(1)?.id).toBe(2);
+  });
+});
+
+describe('teacherGreetingName (#1984)', () => {
+  it('does not repeat 老師 when the name already ends with it', () => {
+    expect(teacherGreetingName('李老師')).toBe('李老師');
+  });
+  it('adds 老師 after a plain name', () => {
+    expect(teacherGreetingName('王小明')).toBe('王小明 老師');
   });
 });
 

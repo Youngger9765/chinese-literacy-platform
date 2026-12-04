@@ -788,6 +788,13 @@ export interface AssignmentItemStatsResponse {
   assigned_count: number;
   /** Sorted weakest first by the backend. */
   items: AssignmentItemStat[];
+  /**
+   * #4140 「這份任務全班常錯字」: how many submitted students have a reading
+   * result, and the characters the most of them misread (top 10). Optional so
+   * an older backend without these fields still renders the page.
+   */
+  reading_count?: number;
+  common_error_chars?: Array<{ char: string; student_count: number }>;
 }
 
 export function getAssignmentItemStats(

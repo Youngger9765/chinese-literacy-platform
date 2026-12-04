@@ -12,11 +12,16 @@
  *   - 自學課文庫 (the class's self-study shelf) → 課文庫 (/teacher/library)
  * On a phone the student × task matrix is replaced by a list of tasks — pick a
  * task, then see its students (the matrix does not fit 390px).
+ *
+ * The matrix only has the tasks still open. Closed ones (the old page's 已停用
+ * tab) are one link away: 「已關閉的任務 N 份」 opens 所有任務 filtered to this
+ * class and 已關閉, where each still opens its result page.
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../contexts/AuthContext';
-import { AssignmentMatrixResponse, getAssignmentMatrix } from '../../../services/teacherApi';
+import { AssignmentMatrixResponse, getAssignmentMatrix, listTeacherAssignments } from '../../../services/teacherApi';
+import { allTasksBackSearch } from '../allTasksFilters';
 import AssignTaskDialog from '../assign/AssignTaskDialog';
 import AssignmentMatrixGrid, { MatrixLegend, assignmentCounts, distinctTitles, isOverdue } from './AssignmentMatrixGrid';
 import TaskResultPanel from './TaskResultPanel';
@@ -77,10 +82,15 @@ const AssignmentsPanel: React.FC<AssignmentsPanelProps> = ({ classroomId, select
   const [matrix, setMatrix] = useState<AssignmentMatrixResponse | null>(null);
   const [error, setError] = useState('');
   const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [closedCount, setClosedCount] = useState(0);
 
   const load = useCallback(async () => {
     if (!token) return;
     setError('');
+    // Only for the 「已關閉的任務」 link — if it fails, the link just stays hidden.
+    listTeacherAssignments(token)
+      .then((r) => setClosedCount(r.items.filter((it) => it.classroom_id === classroomId && !it.is_active).length))
+      .catch(() => setClosedCount(0));
     try {
       setMatrix(await getAssignmentMatrix(token, classroomId));
     } catch {
@@ -97,7 +107,11 @@ const AssignmentsPanel: React.FC<AssignmentsPanelProps> = ({ classroomId, select
       <div className="p-5">
         <TaskResultPanel
           assignmentId={selectedAssignmentId}
-          onBack={() => (fromAllTasks ? navigate('/teacher/assignments') : onSelectAssignment(null))}
+          onBack={() => (
+            fromAllTasks
+              ? navigate(`/teacher/assignments${allTasksBackSearch(searchParams.get('back'))}`)
+              : onSelectAssignment(null)
+          )}
           backLabel={fromAllTasks ? '← 回所有任務' : undefined}
           onChanged={load}
         />
@@ -141,6 +155,16 @@ const AssignmentsPanel: React.FC<AssignmentsPanelProps> = ({ classroomId, select
             </div>
           )}
         </>
+      )}
+
+      {closedCount > 0 && (
+        <button
+          type="button"
+          onClick={() => navigate(`/teacher/assignments?classroom=${classroomId}&status=closed`)}
+          className="h-10 px-1 text-sm text-[#2A73C2] hover:underline cursor-pointer"
+        >
+          已關閉的任務 {closedCount} 份 →
+        </button>
       )}
 
       <AssignTaskDialog

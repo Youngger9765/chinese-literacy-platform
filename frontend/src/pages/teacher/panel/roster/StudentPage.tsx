@@ -4,7 +4,8 @@
  * Everything about one student that used to be spread over 班級數據's six
  * sub-pages, top to bottom (private/teacher-ux/teacher-flow.md §5):
  *   1. 需要關注 — the early-intervention reasons and suggested actions
- *      (was 早期介入, a separate class-wide list)
+ *      (was 早期介入, a separate class-wide list), then 常錯字 — characters
+ *      this student misread in two or more lessons (was 跨課文分析)
  *   2. 任務紀錄, each task with 作答紀錄 (StudentDetail, was 學生總表)
  *   3. 學習歷程 — score trend and every session (self-practice included) with
  *      its report and dialogue (StudentExpandedPanel, was 詳細學習紀錄's
@@ -17,7 +18,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../../contexts/AuthContext';
 import { getClassroomDetail } from '../../../../services/classroomApi';
-import { getAtRiskStudents, type AtRiskStudent } from '../../../../services/teacherApi';
+import {
+  getAtRiskStudents,
+  getCrossTextAnalysis,
+  type AtRiskStudent,
+  type RepeatedErrorChar,
+} from '../../../../services/teacherApi';
 import StudentDialogueModal from '../../components/StudentDialogueModal';
 import StudentExpandedPanel from '../../components/StudentExpandedPanel';
 import StudentTagManager from '../../components/StudentTagManager';
@@ -25,6 +31,7 @@ import { tagColorClass } from '../../components/studentProgressUtils';
 import { useStudentProgress } from '../../hooks/useStudentProgress';
 import { useStudentRecommendations } from '../../hooks/useStudentRecommendations';
 import TeacherInstructionPanel from '../../TeacherInstructionPanel';
+import ErrorCharList from '../ErrorCharList';
 import { StudentDetail } from '../StudentsPanel';
 import { RISK_LABEL } from './rosterModel';
 
@@ -75,6 +82,8 @@ const StudentPage: React.FC<StudentPageProps> = ({ classroomId, studentId, onBac
   const { openRecommendations, loadingStudentId, error: previewError } = useStudentRecommendations();
   const [atRisk, setAtRisk] = useState<AtRiskStudent | null | undefined>(undefined);
   const [subtitle, setSubtitle] = useState<string | undefined>(undefined);
+  // undefined = loading or failed: show nothing rather than "沒有常錯字".
+  const [errorChars, setErrorChars] = useState<RepeatedErrorChar[] | undefined>(undefined);
 
   // Load this student's sessions and learning curve once. handleRowClick
   // toggles, so guard against StrictMode's double effect collapsing it again.
@@ -92,6 +101,10 @@ const StudentPage: React.FC<StudentPageProps> = ({ classroomId, studentId, onBac
     getAtRiskStudents(token, classroomId)
       .then((list) => setAtRisk(list.find((s) => s.student_id === studentId) ?? null))
       .catch(() => setAtRisk(undefined));
+    setErrorChars(undefined);
+    getCrossTextAnalysis(token, classroomId)
+      .then((d) => setErrorChars(d.student_patterns.find((p) => p.student_id === studentId)?.repeated_error_chars ?? []))
+      .catch(() => setErrorChars(undefined));
     getClassroomDetail(token, classroomId)
       .then((d) => {
         const s = d.students.find((x) => x.id === studentId);
@@ -154,6 +167,14 @@ const StudentPage: React.FC<StudentPageProps> = ({ classroomId, studentId, onBac
               </div>
             )}
             <AttentionBlock entry={atRisk} />
+            {errorChars !== undefined && (
+              <ErrorCharList
+                title="常錯字"
+                hint="在兩篇以上課文都唸錯的字（最多 10 個）"
+                items={errorChars.map((c) => ({ char: c.char, note: `${c.story_count} 篇・錯 ${c.error_count} 次` }))}
+                emptyText="還沒有在兩篇以上課文都唸錯的字"
+              />
+            )}
           </>
         }
       />

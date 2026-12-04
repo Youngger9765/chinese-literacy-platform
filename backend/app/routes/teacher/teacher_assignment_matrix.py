@@ -17,6 +17,7 @@ answers in one call:
 
 All are read-only and use existing columns; no schema change.
 """
+from collections import Counter
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -99,11 +100,23 @@ class ItemStat(BaseModel):
     error_rate: float | None
 
 
+class CommonErrorChar(BaseModel):
+    char: str
+    # Distinct students who misread it — a teacher reads "5 人唸錯", and one
+    # student stumbling on the same character 6 times must not outrank that.
+    student_count: int
+
+
 class AssignmentItemStatsResponse(BaseModel):
     assignment_id: int
     submitted_count: int
     assigned_count: int
     items: list[ItemStat]
+    # #4140 任務結果頁「這份任務全班常錯字」. reading_count is how many of the
+    # submitted students have a reading result at all, so the page can say
+    # "N 位有朗讀紀錄" — and say nothing when the task has no reading step.
+    reading_count: int = 0
+    common_error_chars: list[CommonErrorChar] = []
 
 
 def _latest_per_student(subs: list[AssignmentSubmission]) -> dict[tuple[int, int], AssignmentSubmission]:
@@ -327,9 +340,36 @@ def get_assignment_item_stats(
 
     # Weakest part first; parts nobody has a result for go last.
     items.sort(key=lambda i: (i.correct_rate is None, i.correct_rate or 0))
+    reading_count, common_error_chars = _common_error_chars(finished)
     return AssignmentItemStatsResponse(
-        assignment_id=assignment_id, submitted_count=len(finished), assigned_count=total, items=items
+        assignment_id=assignment_id, submitted_count=len(finished), assigned_count=total, items=items,
+        reading_count=reading_count, common_error_chars=common_error_chars,
     )
+
+
+_COMMON_ERROR_CHAR_LIMIT = 10
+
+
+def _common_error_chars(sessions) -> tuple[int, list[CommonErrorChar]]:
+    """Characters the most students misread in this task (#4140).
+
+    Reads the same reading result as the 朗讀 item above (_reading_result:
+    full-text reading first). The per-submission `reading_error_chars` on
+    GET /assignments/{id} only looks at `reading_result`, so building this on
+    the page from that field would miss every class whose reading went into
+    `full_reading_result`.
+    """
+    reading_count = 0
+    students_per_char: Counter[str] = Counter()
+    for session in sessions:
+        if not _reading_result(session):
+            continue
+        reading_count += 1
+        students_per_char.update(set(_error_chars(session)))
+    ranked = sorted(students_per_char.items(), key=lambda kv: (-kv[1], kv[0]))
+    return reading_count, [
+        CommonErrorChar(char=char, student_count=n) for char, n in ranked[:_COMMON_ERROR_CHAR_LIMIT]
+    ]
 
 
 class StudentAssignmentRow(BaseModel):

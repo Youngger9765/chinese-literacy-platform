@@ -375,6 +375,56 @@ class TestAssignmentItemStats:
             assert item["correct_rate"] is None
 
 
+class TestCommonErrorChars:
+    """#4140 任務結果頁「這份任務全班常錯字」 — on the item-stats response."""
+
+    def _get(self, client, token, aid):
+        return client.get(f"/api/teacher/assignments/{aid}/item-stats", headers=auth_header(token))
+
+    def test_counts_students_not_occurrences_and_reads_full_reading_first(self, client, teacher, students, school_id):
+        cid = _seed_classroom(teacher["user_id"], school_id)
+        aid = _seed_assignment(cid, teacher["user_id"], "常錯字")
+        s0, s1, s2, s3 = (s["user_id"] for s in students)
+        # s0 misreads 喝 three times — still one student. Full-text reading wins
+        # over the paragraph result, the same order as the 朗讀 item (X is ignored).
+        _seed_submission(aid, s0, "submitted", session_kwargs=dict(
+            status="completed",
+            full_reading_result={"match_rate": 0.9, "error_chars": ["喝", "喝", "喝", "采"]},
+            reading_result={"error_chars": ["X"]}))
+        _seed_submission(aid, s1, "graded", session_kwargs=dict(
+            status="completed", reading_result={"match_rate": 0.95, "error_chars": ["喝"]}))
+        # Submitted without any reading result: not counted as a reader.
+        _seed_submission(aid, s2, "submitted", session_kwargs=dict(
+            status="completed", vocab_result={"accuracy": 0.8}))
+        # Still working: not in the class picture yet.
+        _seed_submission(aid, s3, "in_progress", session_kwargs=dict(
+            status="in_progress", reading_result={"error_chars": ["采", "輸"]}))
+
+        body = self._get(client, teacher["token"], aid).json()
+        assert body["reading_count"] == 2
+        assert body["common_error_chars"] == [
+            {"char": "喝", "student_count": 2},
+            {"char": "采", "student_count": 1},
+        ]
+
+    def test_a_task_without_reading_has_no_readers_and_no_chars(self, client, teacher, seeded):
+        body = self._get(client, teacher["token"], seeded["a2"]).json()
+        assert body["reading_count"] == 0
+        assert body["common_error_chars"] == []
+
+    def test_keeps_the_ten_most_misread(self, client, teacher, students, school_id):
+        cid = _seed_classroom(teacher["user_id"], school_id)
+        aid = _seed_assignment(cid, teacher["user_id"], "很多錯字")
+        chars = list("一二三四五六七八九十百千")
+        _seed_submission(aid, students[0]["user_id"], "submitted", session_kwargs=dict(
+            status="completed", reading_result={"error_chars": chars}))
+        _seed_submission(aid, students[1]["user_id"], "submitted", session_kwargs=dict(
+            status="completed", reading_result={"error_chars": ["千"]}))
+        body = self._get(client, teacher["token"], aid).json()
+        assert len(body["common_error_chars"]) == 10
+        assert body["common_error_chars"][0] == {"char": "千", "student_count": 2}
+
+
 class TestStudentAssignments:
     def _get(self, client, token, cid, sid):
         return client.get(f"/api/teacher/classrooms/{cid}/students/{sid}/assignments", headers=auth_header(token))

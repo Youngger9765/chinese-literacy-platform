@@ -30,6 +30,7 @@ vi.mock('../../../services/teacherApi', async (orig) => ({
 }));
 
 import TeacherAssignmentsPage, { taskStatus } from '../TeacherAssignmentsPage';
+import { allTasksBackSearch } from '../allTasksFilters';
 
 const LocationProbe: React.FC = () => {
   const l = useLocation();
@@ -84,5 +85,34 @@ describe('所有任務 (#4140)', () => {
     renderAt();
     fireEvent.click((await screen.findAllByRole('button', { name: /贏得喝采的輸家/ }))[0]);
     expect(screen.getByTestId('location')).toHaveTextContent('/teacher/classroom/10?tab=assignments&assignment=1&from=all');
+  });
+
+  it('?status=closed (the class page\'s 已關閉的任務 link) opens on 已關閉', async () => {
+    renderAt('/teacher/assignments?classroom=20&status=closed');
+    await screen.findByRole('list', { name: '任務列表' });
+    expect(screen.getByRole('button', { name: '已關閉 1' })).toHaveAttribute('aria-pressed', 'true');
+    expect(titles()).toHaveLength(1);
+    expect(titles()[0]).toContain('最美的畫面');
+  });
+
+  it('a task opened from a filtered list carries the filters, for its 「← 回所有任務」', async () => {
+    renderAt('/teacher/assignments?classroom=20');
+    await screen.findByRole('list', { name: '任務列表' });
+    fireEvent.click(screen.getByRole('button', { name: '已關閉 1' }));
+    fireEvent.click(screen.getByRole('button', { name: /最美的畫面/ }));
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/teacher/classroom/20?tab=assignments&assignment=4&from=all&back=classroom%3D20%26status%3Dclosed',
+    );
+  });
+});
+
+describe('allTasksBackSearch', () => {
+  it('keeps the class and status filters', () => {
+    expect(allTasksBackSearch('classroom=20&status=closed')).toBe('?classroom=20&status=closed');
+  });
+  it('drops anything else, and values that are not real filters', () => {
+    expect(allTasksBackSearch('classroom=abc&status=evil&next=//x.example')).toBe('');
+    expect(allTasksBackSearch('status=overdue&tab=x')).toBe('?status=overdue');
+    expect(allTasksBackSearch(null)).toBe('');
   });
 });

@@ -7,12 +7,14 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 
 vi.mock('../../../../contexts/AuthContext', () => ({ useAuth: () => ({ token: 't' }) }));
 
+const listTeacherAssignments = vi.fn();
 vi.mock('../../../../services/teacherApi', async (orig) => ({
   ...(await orig<typeof import('../../../../services/teacherApi')>()),
+  listTeacherAssignments: (...a: unknown[]) => listTeacherAssignments(...a),
   getAssignmentMatrix: vi.fn(async () => ({
     students: [{ id: 1, name: '小明', account: 's1' }],
     assignments: [
@@ -34,7 +36,12 @@ vi.mock('../../assign/AssignTaskDialog', () => ({
   },
 }));
 vi.mock('../TaskResultPanel', () => ({
-  default: ({ assignmentId }: { assignmentId: number }) => <div data-testid="task-result">{assignmentId}</div>,
+  default: ({ assignmentId, onBack, backLabel }: { assignmentId: number; onBack: () => void; backLabel?: string }) => (
+    <div data-testid="task-result">
+      {assignmentId}
+      <button type="button" onClick={onBack}>{backLabel ?? '← 回班級任務總表'}</button>
+    </div>
+  ),
 }));
 vi.mock('../AssignmentMatrixGrid', async (orig) => ({
   ...(await orig<typeof import('../AssignmentMatrixGrid')>()),
@@ -43,10 +50,21 @@ vi.mock('../AssignmentMatrixGrid', async (orig) => ({
 
 import AssignmentsPanel from '../AssignmentsPanel';
 
-const render = (ui: React.ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
+const LocationProbe: React.FC = () => {
+  const l = useLocation();
+  return <div data-testid="location">{l.pathname + l.search}</div>;
+};
+
+const render = (ui: React.ReactElement, url = '/teacher/classroom/3?tab=assignments') =>
+  rtlRender(<MemoryRouter initialEntries={[url]}>{ui}<LocationProbe /></MemoryRouter>);
+
+const task = (id: number, classroom_id: number, is_active: boolean) => ({ id, classroom_id, is_active });
 
 describe('AssignmentsPanel (#4140)', () => {
-  beforeEach(() => dialogProps.mockReset());
+  beforeEach(() => {
+    dialogProps.mockReset();
+    listTeacherAssignments.mockReset().mockResolvedValue({ items: [], total: 0 });
+  });
 
   it('has one 指派任務 button and no 管理任務 / 建立任務', async () => {
     render(<AssignmentsPanel classroomId={3} selectedAssignmentId={null} onSelectAssignment={vi.fn()} onOpenStudent={vi.fn()} />);
@@ -75,5 +93,31 @@ describe('AssignmentsPanel (#4140)', () => {
   it('renders the task result page for a selected task', () => {
     render(<AssignmentsPanel classroomId={3} selectedAssignmentId={7} onSelectAssignment={vi.fn()} onOpenStudent={vi.fn()} />);
     expect(screen.getByTestId('task-result')).toHaveTextContent('7');
+  });
+
+  it('links to this class\'s closed tasks — 所有任務 filtered to this class and 已關閉', async () => {
+    listTeacherAssignments.mockResolvedValue({
+      items: [task(1, 3, false), task(2, 3, false), task(3, 3, true), task(4, 5, false)], total: 4,
+    });
+    render(<AssignmentsPanel classroomId={3} selectedAssignmentId={null} onSelectAssignment={vi.fn()} onOpenStudent={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: '已關閉的任務 2 份 →' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/assignments?classroom=3&status=closed');
+  });
+
+  it('has no closed-tasks link when the class has none', async () => {
+    listTeacherAssignments.mockResolvedValue({ items: [task(3, 3, true), task(4, 5, false)], total: 2 });
+    render(<AssignmentsPanel classroomId={3} selectedAssignmentId={null} onSelectAssignment={vi.fn()} onOpenStudent={vi.fn()} />);
+    await screen.findByTestId('matrix');
+    await Promise.resolve();
+    expect(screen.queryByRole('button', { name: /已關閉的任務/ })).toBeNull();
+  });
+
+  it('a task opened from 所有任務 goes back to the same filters', () => {
+    render(
+      <AssignmentsPanel classroomId={3} selectedAssignmentId={7} onSelectAssignment={vi.fn()} onOpenStudent={vi.fn()} />,
+      '/teacher/classroom/3?tab=assignments&assignment=7&from=all&back=classroom%3D3%26status%3Dclosed',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '← 回所有任務' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/assignments?classroom=3&status=closed');
   });
 });

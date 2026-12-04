@@ -40,6 +40,14 @@ export function newestRunningTaskByClass(
   return open;
 }
 
+/**
+ * #1984: the greeting adds 「老師」 unless the name already ends with it —
+ * 「李老師」, not 「李老師 老師」; 「王小明」 becomes 「王小明 老師」.
+ */
+export function teacherGreetingName(name: string): string {
+  return name.endsWith('老師') ? name : `${name} 老師`;
+}
+
 const TeacherHome: React.FC = () => {
   const navigate = useNavigate();
   const { user, token } = useAuth();
@@ -64,7 +72,7 @@ const TeacherHome: React.FC = () => {
   return (
     <>
       <TeacherDashboard
-        heading={name ? `歡迎回來，${name}` : '首頁'}
+        heading={name ? `歡迎回來，${teacherGreetingName(name)}` : '首頁'}
         headerActions={
           <button
             type="button"
