@@ -232,7 +232,13 @@ test('重開不縮水 / 繼續接續正確 / 做完老師端顯示完成 (#3694/
   // one place regardless of which context produced it.
   defaultPage.on('pageerror', (err) => pageErrors.push(`[default] ${err.message}`));
 
-  const story = (await api('GET', `/api/stories/${LESSON}`)) as {
+  // #4181 withholds fill_in_blank/vocab_review from anonymous story detail,
+  // so read the answer keys as a logged-in user.
+  const readerTok = await (async (...[email, password]: [string, string]) => {
+    await api('POST', '/api/auth/register', { email, password, name: 'QA回歸檢查讀者' });
+    return login(email, password);
+  })(`qa-recheck-reader-${Date.now()}@example.com`, pw());
+  const story = (await api('GET', `/api/stories/${LESSON}`, undefined, readerTok)) as {
     step_sequence: string[];
     vocabulary: Array<{ word: string; definition: string }>;
     fill_in_blank: Array<{ sentence: string; answer: number }>;
