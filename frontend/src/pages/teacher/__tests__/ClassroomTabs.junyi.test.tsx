@@ -32,9 +32,6 @@ vi.mock('../panel/ClassDataTab', () => ({
     </div>
   ),
 }));
-vi.mock('../panel/LeagueProgressTab', () => ({
-  default: () => <div>LeagueProgressTab</div>,
-}));
 
 const props = {
   activeTab: 'settings' as const,
@@ -49,19 +46,14 @@ const props = {
 };
 
 describe('ClassroomTabs — Junyi three-tab layout (#3384)', () => {
-  // league tab (MVP docs/prd/2026-10-14-chinese-star-league-prd.md §10,
-  // renamed 班級賽 -> 跨班賽季 2026-10-16 #3554 follow-up — label only, the
-  // TabKey stays 'league') added as a 4th tab after the original three.
-  it('shows the Junyi-named tabs plus 跨班賽季 in order', () => {
+  // #4140: the daily view (指派任務) comes first and is the default; the
+  // 跨班賽季 tab (added 2026-10-14) moved to 上課工具 (/teacher/league) —
+  // ClassroomDetail redirects old ?tab=league links there.
+  it('shows 指派任務 / 班級數據 / 班級設定 in order, without 跨班賽季', () => {
     render(<ClassroomTabs {...props} />);
     const labels = screen.getAllByRole('tab').map((t) => t.getAttribute('aria-label') ?? t.textContent);
-    expect(labels).toEqual(['班級設定', '指派任務', '班級數據', '跨班賽季']);
-    expect(TABS.map((t) => t.key)).toEqual(['settings', 'assignments', 'data', 'league']);
-  });
-
-  it('跨班賽季 renders the league progress tab', () => {
-    render(<ClassroomTabs {...props} activeTab="league" />);
-    expect(screen.getByText('LeagueProgressTab')).toBeInTheDocument();
+    expect(labels).toEqual(['指派任務', '班級數據', '班級設定']);
+    expect(TABS.map((t) => t.key)).toEqual(['assignments', 'data', 'settings']);
   });
 
   it('班級設定 renders the passed-in settings content plus co-teaching management', () => {
@@ -111,8 +103,9 @@ describe('ClassroomTabs — Junyi three-tab layout (#3384)', () => {
     ['live', 'data'],
     ['texts', 'assignments'],
     ['cross-text', 'data'],
-    [null, 'settings'],
-    ['nonsense', 'settings'],
+    // #4140: no ?tab= (and anything unknown) opens the daily view.
+    [null, 'assignments'],
+    ['nonsense', 'assignments'],
   ])('resolves ?tab=%s to %s', (raw, expected) => {
     expect(resolveTabKey(raw)).toBe(expected);
   });

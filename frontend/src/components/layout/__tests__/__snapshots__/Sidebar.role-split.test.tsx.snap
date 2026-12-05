@@ -6,7 +6,7 @@ exports[`AdminSidebar — role=admin nav items > snapshot — collapsed=false 1`
   class="flex flex-col gap-1.5"
 >
   <button
-    aria-label="班級管理"
+    aria-label="首頁"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
@@ -19,7 +19,7 @@ exports[`AdminSidebar — role=admin nav items > snapshot — collapsed=false 1`
       aria-hidden="true"
       class="text-lg shrink-0"
     >
-      🏫
+      🏠
     </span>
     <span
       class="flex flex-col items-start min-w-0 text-left"
@@ -27,12 +27,12 @@ exports[`AdminSidebar — role=admin nav items > snapshot — collapsed=false 1`
       <span
         class="text-sm truncate"
       >
-        班級管理
+        首頁
       </span>
     </span>
   </button>
   <button
-    aria-label="作業管理"
+    aria-label="所有任務"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
@@ -53,7 +53,7 @@ exports[`AdminSidebar — role=admin nav items > snapshot — collapsed=false 1`
       <span
         class="text-sm truncate"
       >
-        作業管理
+        所有任務
       </span>
     </span>
   </button>
@@ -96,32 +96,32 @@ exports[`AdminSidebar — role=admin nav items > snapshot — collapsed=true 1`]
   class="flex flex-col gap-1.5"
 >
   <button
-    aria-label="班級管理"
+    aria-label="首頁"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
         justify-center px-2 py-2.5
         text-gray-600 hover:bg-gray-50 hover:text-gray-900
       "
-    title="班級管理"
+    title="首頁"
     type="button"
   >
     <span
       aria-hidden="true"
       class="text-lg shrink-0"
     >
-      🏫
+      🏠
     </span>
   </button>
   <button
-    aria-label="作業管理"
+    aria-label="所有任務"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
         justify-center px-2 py-2.5
         text-gray-600 hover:bg-gray-50 hover:text-gray-900
       "
-    title="作業管理"
+    title="所有任務"
     type="button"
   >
     <span
@@ -540,7 +540,7 @@ exports[`TeacherSidebar — role=teacher nav items > snapshot — collapsed=fals
   class="flex flex-col gap-1.5"
 >
   <button
-    aria-label="班級管理"
+    aria-label="首頁"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
@@ -553,7 +553,7 @@ exports[`TeacherSidebar — role=teacher nav items > snapshot — collapsed=fals
       aria-hidden="true"
       class="text-lg shrink-0"
     >
-      🏫
+      🏠
     </span>
     <span
       class="flex flex-col items-start min-w-0 text-left"
@@ -561,12 +561,12 @@ exports[`TeacherSidebar — role=teacher nav items > snapshot — collapsed=fals
       <span
         class="text-sm truncate"
       >
-        班級管理
+        首頁
       </span>
     </span>
   </button>
   <button
-    aria-label="作業管理"
+    aria-label="所有任務"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
@@ -587,12 +587,12 @@ exports[`TeacherSidebar — role=teacher nav items > snapshot — collapsed=fals
       <span
         class="text-sm truncate"
       >
-        作業管理
+        所有任務
       </span>
     </span>
   </button>
   <button
-    aria-label="遊戲區"
+    aria-label="課文庫"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
@@ -605,7 +605,7 @@ exports[`TeacherSidebar — role=teacher nav items > snapshot — collapsed=fals
       aria-hidden="true"
       class="text-lg shrink-0"
     >
-      🎮
+      📚
     </span>
     <span
       class="flex flex-col items-start min-w-0 text-left"
@@ -613,38 +613,38 @@ exports[`TeacherSidebar — role=teacher nav items > snapshot — collapsed=fals
       <span
         class="text-sm truncate"
       >
-        遊戲區
+        課文庫
+      </span>
+    </span>
+  </button>
+  <button
+    aria-label="上課工具"
+    class="
+        relative w-full flex items-center gap-3 rounded-lg transition-colors
+        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
+        px-3 py-2.5
+        text-gray-600 hover:bg-gray-50 hover:text-gray-900
+      "
+    type="button"
+  >
+    <span
+      aria-hidden="true"
+      class="text-lg shrink-0"
+    >
+      🧰
+    </span>
+    <span
+      class="flex flex-col items-start min-w-0 text-left"
+    >
+      <span
+        class="text-sm truncate"
+      >
+        上課工具
       </span>
       <span
         class="text-[11px] font-normal text-gray-400 truncate w-full"
       >
-        跨班賽季、課堂搶答、班級內 PK 開關
-      </span>
-    </span>
-  </button>
-  <button
-    aria-label="使用說明"
-    class="
-        relative w-full flex items-center gap-3 rounded-lg transition-colors
-        focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
-        px-3 py-2.5
-        text-gray-600 hover:bg-gray-50 hover:text-gray-900
-      "
-    type="button"
-  >
-    <span
-      aria-hidden="true"
-      class="text-lg shrink-0"
-    >
-      ❓
-    </span>
-    <span
-      class="flex flex-col items-start min-w-0 text-left"
-    >
-      <span
-        class="text-sm truncate"
-      >
-        使用說明
+        課堂即時、課堂搶答、班級內 PK、跨班賽季
       </span>
     </span>
   </button>
@@ -657,32 +657,32 @@ exports[`TeacherSidebar — role=teacher nav items > snapshot — collapsed=true
   class="flex flex-col gap-1.5"
 >
   <button
-    aria-label="班級管理"
+    aria-label="首頁"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
         justify-center px-2 py-2.5
         text-gray-600 hover:bg-gray-50 hover:text-gray-900
       "
-    title="班級管理"
+    title="首頁"
     type="button"
   >
     <span
       aria-hidden="true"
       class="text-lg shrink-0"
     >
-      🏫
+      🏠
     </span>
   </button>
   <button
-    aria-label="作業管理"
+    aria-label="所有任務"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
         justify-center px-2 py-2.5
         text-gray-600 hover:bg-gray-50 hover:text-gray-900
       "
-    title="作業管理"
+    title="所有任務"
     type="button"
   >
     <span
@@ -693,39 +693,39 @@ exports[`TeacherSidebar — role=teacher nav items > snapshot — collapsed=true
     </span>
   </button>
   <button
-    aria-label="遊戲區"
+    aria-label="課文庫"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
         justify-center px-2 py-2.5
         text-gray-600 hover:bg-gray-50 hover:text-gray-900
       "
-    title="遊戲區"
+    title="課文庫"
     type="button"
   >
     <span
       aria-hidden="true"
       class="text-lg shrink-0"
     >
-      🎮
+      📚
     </span>
   </button>
   <button
-    aria-label="使用說明"
+    aria-label="上課工具"
     class="
         relative w-full flex items-center gap-3 rounded-lg transition-colors
         focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
         justify-center px-2 py-2.5
         text-gray-600 hover:bg-gray-50 hover:text-gray-900
       "
-    title="使用說明"
+    title="上課工具"
     type="button"
   >
     <span
       aria-hidden="true"
       class="text-lg shrink-0"
     >
-      ❓
+      🧰
     </span>
   </button>
 </nav>

@@ -1,166 +1,223 @@
 /**
- * TeacherAssignmentsPage — standalone page for managing assignments across classrooms.
- * Route: /teacher/assignments
- * Lifted from ClassroomDetail tab to sidebar level (#550).
- * Teacher selects a classroom, then sees assignments for that classroom.
+ * 所有任務 — every task across the teacher's classes (route: /teacher/assignments).
+ *
+ * #4140: this page used to be 作業管理 — pick ONE class from a dropdown, then
+ * see that class's task list (the same list the class page already had), and
+ * it opened on the first class in the list, not the one the teacher came
+ * from. Teachers often teach 4+ classes across grades, so it is now one list
+ * of every task, filterable by class and status; a row opens that task's
+ * result page inside its class. ?classroom=<id> (old links, and the class
+ * page's 「已關閉的任務」 link) pre-filters; ?status= keeps the status filter,
+ * so 「← 回所有任務」 from a task comes back to the same filtered list.
  */
-import React, { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { listMyClassrooms, ClassroomResponse, ClassroomApiError } from '../../services/classroomApi';
-import AssignmentTab from './AssignmentTab';
-import { Skeleton, SkeletonText } from '../../components/ui/Skeleton';
-import LoadingIndicator from '../../components/ui/LoadingIndicator';
+import { TeacherAssignmentOverviewItem, listTeacherAssignments } from '../../services/teacherApi';
+import { isPastDue } from '../../utils/dueDate';
+import AssignTaskDialog from './assign/AssignTaskDialog';
+import { STATUS_FILTERS, allTasksBackSearch, asStatusFilter, type StatusFilter, type TaskStatus } from './allTasksFilters';
+import { compareClassNames } from './groupClassroomsByGrade';
+
+export function taskStatus(item: Pick<TeacherAssignmentOverviewItem, 'is_active' | 'due_date'>, now = new Date()): TaskStatus {
+  if (!item.is_active) return 'closed';
+  return isPastDue(item.due_date, now) ? 'overdue' : 'open';
+}
+
+const STATUS_LABEL: Record<StatusFilter, string> = { open: '進行中', overdue: '已截止', closed: '已關閉', all: '全部' };
+const STATUS_BADGE: Record<TaskStatus, string> = {
+  open: 'bg-green-50 text-green-800 border border-green-200',
+  overdue: 'bg-red-50 text-red-700 border border-red-200',
+  closed: 'bg-gray-100 text-gray-600',
+};
 
 const TeacherAssignmentsPage: React.FC = () => {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const classroomIdParam = searchParams.get('classroom');
+  const classroomParam = Number(searchParams.get('classroom')) || null;
+  // null until the teacher picks one (or a link sets it): then the default below applies.
+  const status = asStatusFilter(searchParams.get('status'));
 
-  const [classrooms, setClassrooms] = useState<ClassroomResponse[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [items, setItems] = useState<TeacherAssignmentOverviewItem[] | null>(null);
   const [error, setError] = useState('');
-  const [selectedId, setSelectedId] = useState<number | null>(() => {
-    const id = classroomIdParam ? parseInt(classroomIdParam, 10) : NaN;
-    return Number.isNaN(id) ? null : id;
-  });
+  const [isAssignOpen, setIsAssignOpen] = useState(false);
 
-  const loadClassrooms = useCallback(async () => {
+  const load = useCallback(async () => {
     if (!token) return;
-    setIsLoading(true);
     setError('');
     try {
-      const data = await listMyClassrooms(token);
-      // Active classes first: a teacher opening 作業管理 means a class they
-      // still teach, not one they turned off (it used to open on an 已停用 one).
-      const ordered = [...data.items].sort(
-        (a, b) => Number(b.is_active !== false) - Number(a.is_active !== false),
-      );
-      setClassrooms(ordered);
-      if (ordered.length > 0) {
-        const ids = new Set(data.items.map((c) => c.id));
-        const valid = selectedId && ids.has(selectedId);
-        if (!valid) {
-          const first = ordered[0].id;
-          setSelectedId(first);
-          setSearchParams({ classroom: String(first) }, { replace: true });
-        }
-      }
-    } catch (err) {
-      if (err instanceof ClassroomApiError) {
-        setError(err.message);
-      } else {
-        setError('無法載入班級列表');
-      }
-    } finally {
-      setIsLoading(false);
+      setItems((await listTeacherAssignments(token)).items);
+    } catch {
+      setError('無法載入任務列表');
     }
   }, [token]);
 
   useEffect(() => {
-    void loadClassrooms();
-  }, [loadClassrooms]);
+    load();
+  }, [load]);
 
-  useEffect(() => {
-    const id = classroomIdParam ? parseInt(classroomIdParam, 10) : NaN;
-    if (!Number.isNaN(id)) setSelectedId(id);
-  }, [classroomIdParam]);
+  // Class filter options: classes that have tasks, grouped by grade order.
+  const classOptions = useMemo(() => {
+    const seen = new Map<number, TeacherAssignmentOverviewItem>();
+    for (const it of items ?? []) if (!seen.has(it.classroom_id)) seen.set(it.classroom_id, it);
+    return [...seen.values()].sort(
+      (a, b) => (a.grade ?? 99) - (b.grade ?? 99) || compareClassNames(a.classroom_name, b.classroom_name),
+    );
+  }, [items]);
 
-  const handleSelectClassroom = (id: number) => {
-    setSelectedId(id);
-    setSearchParams({ classroom: String(id) }, { replace: true });
+  const inClass = useMemo(
+    () => (items ?? []).filter((it) => classroomParam === null || it.classroom_id === classroomParam),
+    [items, classroomParam],
+  );
+  const counts = useMemo(() => {
+    const c: Record<StatusFilter, number> = { open: 0, overdue: 0, closed: 0, all: inClass.length };
+    for (const it of inClass) c[taskStatus(it)] += 1;
+    return c;
+  }, [inClass]);
+
+  // Default to what is running now; if nothing is, show everything.
+  const activeStatus: StatusFilter = status ?? (counts.open > 0 ? 'open' : 'all');
+  const visible = inClass.filter((it) => activeStatus === 'all' || taskStatus(it) === activeStatus);
+
+  const setClassroom = (id: number | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (id === null) next.delete('classroom');
+    else next.set('classroom', String(id));
+    setSearchParams(next, { replace: true });
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex-1 overflow-y-auto p-6 sm:p-8">
-        <div className="max-w-4xl mx-auto space-y-6">
-          <LoadingIndicator />
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <Skeleton className="h-7 w-28 rounded-sm" />
-            <Skeleton className="h-10 w-52 rounded-lg" />
-          </div>
-          <div className="bg-white rounded-2xl shadow-card p-6">
-            <Skeleton className="h-10 w-full rounded-lg mb-4" />
-            <div className="space-y-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="border border-gray-100 rounded-lg p-4">
-                  <Skeleton className="h-4 w-1/3 rounded-sm mb-3" />
-                  <SkeletonText lines={2} lineClassName="h-3 rounded-sm" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const setStatus = (s: StatusFilter) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('status', s);
+    setSearchParams(next, { replace: true });
+  };
 
-  if (error) {
-    return (
-      <div className="flex-1 overflow-y-auto p-6 sm:p-8">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-bold text-gray-900 mb-6">作業管理</h1>
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-6">
-            <p>{error}</p>
-            <button
-              onClick={() => void loadClassrooms()}
-              className="mt-3 text-sm text-red-600 underline hover:text-red-800"
-            >
-              重試
-            </button>
-          </div>
-        </div>
-      </div>
+  const openTask = (it: TeacherAssignmentOverviewItem) => {
+    const back = allTasksBackSearch(searchParams.toString());
+    navigate(
+      `/teacher/classroom/${it.classroom_id}?tab=assignments&assignment=${it.id}&from=all`
+        + (back ? `&back=${encodeURIComponent(back.slice(1))}` : ''),
     );
-  }
-
-  if (classrooms.length === 0) {
-    return (
-      <div className="flex-1 overflow-y-auto p-6 sm:p-8">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-xl font-bold text-gray-900 mb-6">作業管理</h1>
-          <div className="bg-white rounded-2xl shadow-card p-8 text-center text-gray-500">
-            <p>尚無班級，請先建立班級。</p>
-            <button
-              type="button"
-              onClick={() => navigate('/teacher')}
-              className="mt-2 text-[#11806F] hover:underline cursor-pointer"
-            >
-              前往班級管理
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  };
 
   return (
     <div className="flex-1 overflow-y-auto p-6 sm:p-8">
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <h1 className="text-xl font-bold text-gray-900">作業管理</h1>
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-gray-600">班級：</span>
-            <select
-              value={selectedId ?? ''}
-              onChange={(e) => handleSelectClassroom(Number(e.target.value))}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-gray-900 bg-white focus:outline-hidden focus:ring-2 focus:ring-[#19A696]/40"
-            >
-              {classrooms.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.grade != null ? ` (${c.grade} 年級)` : ''}
-                  {c.is_active === false ? '（已停用）' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+      <div className="max-w-5xl mx-auto space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-gray-900">所有任務</h1>
+          <button
+            type="button"
+            onClick={() => setIsAssignOpen(true)}
+            className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#2A73C2] hover:bg-[#2668B0] text-white font-semibold cursor-pointer"
+          >
+            ＋ 指派任務
+          </button>
         </div>
 
-        {selectedId && <AssignmentTab classroomId={selectedId} />}
+        {items !== null && items.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-gray-600">
+              班級
+              <select
+                value={classroomParam ?? ''}
+                onChange={(e) => setClassroom(e.target.value ? Number(e.target.value) : null)}
+                className="h-10 rounded-lg border border-gray-300 px-3 text-gray-900 bg-white"
+              >
+                <option value="">全部班級</option>
+                {classOptions.map((c) => (
+                  <option key={c.classroom_id} value={c.classroom_id}>
+                    {c.classroom_name}
+                    {c.grade != null ? `（${c.grade} 年級）` : ''}
+                    {!c.classroom_active ? '（已停用）' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="任務狀態">
+              {STATUS_FILTERS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={activeStatus === s}
+                  onClick={() => setStatus(s)}
+                  className={`h-9 px-3 rounded-full text-sm cursor-pointer ${
+                    activeStatus === s ? 'bg-gray-900 text-white' : 'bg-white border border-gray-300 text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  {STATUS_LABEL[s]} {counts[s]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3">
+            {error} <button type="button" onClick={load} className="underline cursor-pointer">重試</button>
+          </p>
+        )}
+
+        {items === null && !error && (
+          <div className="space-y-2" aria-label="載入中">
+            {[0, 1, 2].map((i) => <div key={i} className="h-16 rounded-xl bg-gray-100 animate-pulse" />)}
+          </div>
+        )}
+
+        {items !== null && items.length === 0 && (
+          <div className="bg-white rounded-2xl shadow-card p-8 text-center">
+            <p className="text-gray-700 font-medium">還沒有任務</p>
+            <p className="text-sm text-gray-500 mt-1">按「＋ 指派任務」選一課派給你的班級</p>
+          </div>
+        )}
+
+        {items !== null && items.length > 0 && visible.length === 0 && (
+          <p className="text-sm text-gray-500 py-6 text-center">這個條件下沒有任務</p>
+        )}
+
+        {visible.length > 0 && (
+          <ul className="bg-white rounded-2xl shadow-card divide-y divide-gray-100" aria-label="任務列表">
+            {visible.map((it) => {
+              const st = taskStatus(it);
+              return (
+                <li key={it.id}>
+                  <button
+                    type="button"
+                    onClick={() => openTask(it)}
+                    className="w-full grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_9rem_7rem_auto] items-center gap-x-4 gap-y-1 px-5 py-3.5 text-left hover:bg-gray-50 cursor-pointer"
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-gray-900 wrap-break-word">{it.title}</span>
+                      <span className="block text-xs text-gray-500 mt-0.5 sm:hidden">
+                        {it.classroom_name} · {it.due_date ? `截止 ${new Date(it.due_date).toLocaleDateString('zh-TW')}` : '無期限'}
+                      </span>
+                    </span>
+                    <span className="hidden sm:block text-sm text-gray-700 truncate">{it.classroom_name}</span>
+                    <span className="hidden sm:block text-sm text-gray-500">
+                      {it.due_date ? new Date(it.due_date).toLocaleDateString('zh-TW') : '無期限'}
+                    </span>
+                    <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:justify-end sm:gap-2">
+                      <span className="text-sm font-semibold text-gray-800 tabular-nums whitespace-nowrap">
+                        已交 {it.submitted_count} / {it.assigned_count}
+                      </span>
+                      {st !== 'open' && (
+                        <span className={`text-xs px-2 py-0.5 rounded-md whitespace-nowrap ${STATUS_BADGE[st]}`}>{STATUS_LABEL[st]}</span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
+
+      <AssignTaskDialog
+        open={isAssignOpen}
+        onClose={() => setIsAssignOpen(false)}
+        onCreated={load}
+        initialClassroomIds={classroomParam !== null ? [classroomParam] : undefined}
+      />
     </div>
   );
 };

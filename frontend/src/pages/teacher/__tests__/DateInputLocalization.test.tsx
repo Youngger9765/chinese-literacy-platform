@@ -45,8 +45,9 @@ function countMissingLang(source: string): number {
 }
 
 describe('Date input lang="zh-TW" attribute (#1988)', () => {
-  it('AssignmentCreateForm has lang="zh-TW" on all date inputs', () => {
-    const source = readFile(path.join(TEACHER_COMPONENTS, 'AssignmentCreateForm.tsx'));
+  // #4140: the 派任務 form became the shared AssignTaskDialog.
+  it('AssignTaskDialog has lang="zh-TW" on all date inputs', () => {
+    const source = readFile(path.join(TEACHER_COMPONENTS, '..', 'assign', 'AssignTaskDialog.tsx'));
     const missing = countMissingLang(source);
     expect(missing, `${missing} date input(s) missing lang="zh-TW"`).toBe(0);
   });

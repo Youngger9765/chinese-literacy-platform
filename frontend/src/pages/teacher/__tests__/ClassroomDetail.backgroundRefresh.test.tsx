@@ -41,7 +41,6 @@ vi.mock('../../../services/classroomApi', () => ({
   },
 }));
 
-vi.mock('../StudentProgressTab', () => ({ default: () => <div data-testid="student-progress-tab" /> }));
 vi.mock('../TextManagementTab', () => ({ default: () => <div data-testid="text-management-tab" /> }));
 
 // The real AddStudentsPanel keeps a local `result` state that must survive
@@ -62,16 +61,10 @@ vi.mock('../StudentListTab', () => ({
   },
 }));
 
-vi.mock('../ClassroomAnalytics', () => ({ default: () => <div data-testid="classroom-analytics" /> }));
-vi.mock('../CrossTextAnalytics', () => ({ default: () => <div data-testid="cross-text-analytics" /> }));
-vi.mock('../../components/teacher/AtRiskStudents', () => ({ default: () => <div data-testid="at-risk-students" /> }));
-vi.mock('../ErrorHeatmapTab', () => ({ default: () => <div data-testid="error-heatmap-tab" /> }));
 vi.mock('../CoTeachingTab', () => ({ default: () => <div data-testid="co-teaching-tab" /> }));
-vi.mock('../panel/TodayOverviewTab', () => ({ default: () => <div data-testid="today-overview-tab" /> }));
 vi.mock('../panel/AssignmentsPanel', () => ({ default: () => <div data-testid="assignments-panel" /> }));
 vi.mock('../panel/ClassSwitcher', () => ({ default: () => null }));
-vi.mock('../panel/ClassListSidebar', () => ({ default: () => null }));
-vi.mock('../panel/StudentsPanel', () => ({ default: () => <div data-testid="students-panel" /> }));
+vi.mock('../panel/ClassDataTab', () => ({ default: () => <div data-testid="class-data-tab" /> }));
 
 const MOCK_CLASSROOM = {
   id: 42,

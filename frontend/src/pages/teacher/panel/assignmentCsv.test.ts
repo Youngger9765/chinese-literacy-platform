@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { assignmentCsv } from './assignmentCsv';
+import { assignmentCsv, taskResultCsv } from './assignmentCsv';
 
 // Khan Academy lets a teacher download one assignment's scores as CSV; we only
 // had a whole-class export. Built from the matrix the page already loaded.
@@ -54,3 +54,21 @@ describe('assignmentCsv — formula injection', () => {
     ]);
   });
 });
+
+// #4140: the task result page builds its CSV from GET /assignments/{id}.
+describe('taskResultCsv', () => {
+  it('writes status and a rounded score only for handed-in rows', () => {
+    const csv = taskResultCsv([
+      { name: '小明', label: '已交', score: 87.6 },
+      { name: '小華', label: '逾期未交', score: null },
+      { name: '小美', label: '進行中', score: 50 },
+    ]);
+    expect(csv.split('\r\n')).toEqual(['學生,狀態,分數', '小明,已交,88', '小華,逾期未交,', '小美,進行中,']);
+  });
+
+  it('keeps formula-looking names as text (CSV injection)', () => {
+    const csv = taskResultCsv([{ name: '=cmd()', label: '已交', score: 90 }]);
+    expect(csv.split('\r\n')[1]).toBe("'=cmd(),已交,90");
+  });
+});
+

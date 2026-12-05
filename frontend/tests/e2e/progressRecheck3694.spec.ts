@@ -533,12 +533,14 @@ test('重開不縮水 / 繼續接續正確 / 做完老師端顯示完成 (#3694/
       await tp.goto(`${FE}/teacher/assignments?classroom=${acc.classroom}`);
       await tp.waitForTimeout(4000);
       await skipTour(tp);
-      await tp.locator('tr', { hasText: 'QA 回歸檢查' }).first().click();
+      // #4140: 所有任務 is a cross-class list; a row opens the task result page.
+      await tp.getByRole('list', { name: '任務列表' }).getByRole('button', { name: /QA 回歸檢查/ }).first().click();
       await tp.waitForTimeout(5000);
       await test.info().attach('teacher-assignment-detail', { body: await tp.screenshot({ fullPage: true }), contentType: 'image/png' });
       const ttext = (await tp.locator('body').innerText()).replace(/\s+/g, ' ');
       const rowTxt = (ttext.match(/QA回歸學生[^Q]{0,60}/) || [''])[0];
-      const teacherDone = /已完成[:：]\s*1/.test(ttext) && !/QA回歸學生\s*進行中/.test(ttext);
+      // Task result page: each student row reads 「<name> 已交 …」 once handed in.
+      const teacherDone = /QA回歸學生\s*已交/.test(ttext) && !/QA回歸學生\s*進行中/.test(ttext);
       await tctx.close();
 
       const detail = [
@@ -546,7 +548,7 @@ test('重開不縮水 / 繼續接續正確 / 做完老師端顯示完成 (#3694/
         `補做輪數 ${rounds}（每關做一次就該記住，>1 代表做過的又掉了）`,
         ...redoLog,
         `作業狀態（學生端 API）=${fin.status}`,
-        `老師頁：${(ttext.match(/已完成[:：]\s*\d+/) || ['?'])[0]}｜${rowTxt.trim()}`,
+        `老師頁：${(ttext.match(/\d+\s*\/\s*\d+\s*人已交/) || ['?'])[0]}｜${rowTxt.trim()}`,
       ].join('\n');
 
       expect(teacherDone, detail).toBe(true);

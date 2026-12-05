@@ -1,147 +1,150 @@
 /**
- * TeacherGameHubPage — issue #3633 teacher side.
+ * 上課工具 (/teacher/game-hub) — #3633 遊戲區, reshaped for #4140.
  *
- * Gathers 跨班賽季／課堂搶答／班級內 PK settings into one 「遊戲區」 page:
- *  - links out to the existing management pages (/teacher/league,
- *    /teacher/live) rather than re-implementing their content
- *  - reuses <ClassroomPkSettingsPanel> (already battle-tested on
- *    ClassroomDetail.tsx) for the per-class switches, one per classroom —
- *    does NOT re-implement the switch logic
+ * One class at a time (picked at the top, ?classroom= keeps it): 課堂即時
+ * (LiveMonitorTab, moved out of 班級數據 → 今日總覽), and 課堂搶答 / 班級內 PK /
+ * 跨班賽季 with their on/off state for that class. The switches themselves are
+ * only in 班級設定 now — this page links there instead of changing them.
  */
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-const mockNavigate = vi.fn();
-vi.mock('react-router-dom', () => ({
-  useNavigate: () => mockNavigate,
-}));
 
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ token: 'fake-token' }),
 }));
 
-const { listMyClassrooms } = vi.hoisted(() => ({
-  listMyClassrooms: vi.fn(),
-}));
+const { listMyClassrooms } = vi.hoisted(() => ({ listMyClassrooms: vi.fn() }));
 vi.mock('../../../services/classroomApi', async () => {
-  const actual = await vi.importActual<typeof import('../../../services/classroomApi')>(
-    '../../../services/classroomApi',
-  );
+  const actual = await vi.importActual<typeof import('../../../services/classroomApi')>('../../../services/classroomApi');
   return { ...actual, listMyClassrooms };
 });
 
-// ClassroomPkSettingsPanel already has its own full test coverage and owns
-// its own save/error state (self-contained, see its own file header) — this
-// page's job is only to reuse it per classroom, so stub it and assert props.
+vi.mock('../LiveMonitorTab', () => ({
+  default: ({ classroomId }: { classroomId: number }) => <div data-testid="live-monitor">live-{classroomId}</div>,
+}));
+
+const panelRendered = vi.fn();
 vi.mock('../ClassroomPkSettingsPanel', () => ({
-  default: (props: {
-    classroomId: number;
-    pkHuman: boolean;
-    league: boolean;
-    liveQuiz: boolean;
-  }) => (
-    <div data-testid={`settings-panel-${props.classroomId}`}>
-      pkHuman={String(props.pkHuman)} league={String(props.league)} liveQuiz={String(props.liveQuiz)}
-    </div>
-  ),
+  default: () => {
+    panelRendered();
+    return null;
+  },
 }));
 
 import TeacherGameHubPage from '../TeacherGameHubPage';
 
 function classroom(overrides: Partial<{
-  id: number;
-  name: string;
-  pk_human: boolean;
-  league: boolean;
-  live_quiz: boolean;
+  id: number; name: string; grade: number | null; is_active: boolean; pk_human: boolean; league: boolean; live_quiz: boolean;
 }> = {}) {
   return {
-    id: 1,
-    name: '四年甲班',
-    school_id: 1,
-    teacher_id: 1,
-    grade: 4,
-    is_active: true,
-    created_at: '2026-01-01',
-    student_count: 10,
-    pk_human: false,
-    league: false,
-    live_quiz: false,
-    ...overrides,
+    id: 1, name: '四年甲班', school_id: 1, teacher_id: 1, grade: 4, is_active: true, created_at: '2026-01-01',
+    student_count: 10, pk_human: false, league: false, live_quiz: false, ...overrides,
   };
 }
 
+const LocationProbe: React.FC = () => {
+  const l = useLocation();
+  return <div data-testid="location">{l.pathname + l.search}</div>;
+};
+
+function renderAt(url = '/teacher/game-hub') {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/teacher/game-hub" element={<TeacherGameHubPage />} />
+        <Route path="*" element={<LocationProbe />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 beforeEach(() => {
-  mockNavigate.mockReset();
   listMyClassrooms.mockReset();
+  panelRendered.mockReset();
 });
 
-describe('<TeacherGameHubPage> — links to the existing pages (#3633)', () => {
-  it('clicking 跨班賽季 navigates to /teacher/league', async () => {
-    listMyClassrooms.mockResolvedValue({ items: [], total: 0 });
-    render(<TeacherGameHubPage />);
-    fireEvent.click(screen.getByRole('button', { name: /跨班賽季/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/teacher/league');
-  });
-
-  it('clicking 課堂搶答 navigates to /teacher/live', async () => {
-    listMyClassrooms.mockResolvedValue({ items: [], total: 0 });
-    render(<TeacherGameHubPage />);
-    fireEvent.click(screen.getByRole('button', { name: /課堂搶答/ }));
-    expect(mockNavigate).toHaveBeenCalledWith('/teacher/live');
-  });
-
-  it('has no 五人對抗賽／多人對抗賽 entry at all (#3632 v2: "老師端入口移除")', async () => {
-    listMyClassrooms.mockResolvedValue({ items: [], total: 0 });
-    render(<TeacherGameHubPage />);
-    expect(screen.queryByRole('button', { name: /對抗賽/ })).toBeNull();
-  });
-});
-
-describe('<TeacherGameHubPage> — per-class switches reuse <ClassroomPkSettingsPanel> (#3633)', () => {
-  it('renders one settings panel per classroom with the right props (does not re-implement the switches)', async () => {
+describe('上課工具 — one class at a time (#4140)', () => {
+  beforeEach(() => {
     listMyClassrooms.mockResolvedValue({
       items: [
-        classroom({ id: 1, name: '四年甲班', pk_human: true, league: false, live_quiz: true }),
-        classroom({ id: 2, name: '四年乙班' }),
+        classroom({ id: 6, name: '六年甲班', grade: 6, live_quiz: true }),
+        classroom({ id: 4, name: '四年甲班', grade: 4, league: true }),
+        classroom({ id: 9, name: '舊班', grade: 3, is_active: false }),
       ],
-      total: 2,
+      total: 3,
     });
-    render(<TeacherGameHubPage />);
-    await waitFor(() => expect(listMyClassrooms).toHaveBeenCalled());
-
-    expect(screen.getByText('四年甲班')).toBeTruthy();
-    expect(screen.getByText('四年乙班')).toBeTruthy();
-
-    const panel1 = screen.getByTestId('settings-panel-1');
-    expect(panel1.textContent).toContain('pkHuman=true');
-    expect(panel1.textContent).toContain('league=false');
-    expect(panel1.textContent).toContain('liveQuiz=true');
-
-    const panel2 = screen.getByTestId('settings-panel-2');
-    expect(panel2.textContent).toContain('pkHuman=false');
-    expect(panel2.textContent).toContain('league=false');
-    expect(panel2.textContent).toContain('liveQuiz=false');
   });
 
-  it('shows a friendly empty state with zero classrooms (does not crash)', async () => {
-    listMyClassrooms.mockResolvedValue({ items: [], total: 0 });
-    render(<TeacherGameHubPage />);
-    await waitFor(() => expect(listMyClassrooms).toHaveBeenCalled());
-    expect(screen.getByText('還沒有建立班級')).toBeTruthy();
+  it('opens on the lowest-grade active class and shows its 課堂即時', async () => {
+    renderAt();
+    expect(await screen.findByTestId('live-monitor')).toHaveTextContent('live-4');
+    expect(screen.getByRole('region', { name: '課堂即時：四年甲班' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: '舊班' })).toBeNull();
+  });
+
+  it('?classroom= picks the class; switching updates the URL', async () => {
+    renderAt('/teacher/game-hub?classroom=6');
+    expect(await screen.findByTestId('live-monitor')).toHaveTextContent('live-6');
+    fireEvent.change(screen.getByLabelText('選擇班級'), { target: { value: '4' } });
+    await waitFor(() => expect(screen.getByTestId('live-monitor')).toHaveTextContent('live-4'));
+  });
+
+  it('shows whether each tool is on for this class', async () => {
+    renderAt('/teacher/game-hub?classroom=6');
+    await screen.findByTestId('live-monitor');
+    const card = (title: string) => screen.getByRole('heading', { name: new RegExp(title) }).closest('div')!.parentElement!;
+    expect(card('課堂搶答')).toHaveTextContent('已開啟');
+    expect(card('跨班賽季')).toHaveTextContent('未開啟');
+    expect(card('班級內 PK')).toHaveTextContent('未開啟');
+  });
+
+  it('課堂搶答 opens the host page on this class', async () => {
+    renderAt('/teacher/game-hub?classroom=6');
+    fireEvent.click(await screen.findByRole('button', { name: '課堂搶答：開始搶答' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/live?classroom=6');
+  });
+
+  it('跨班賽季 opens the league page on this class', async () => {
+    renderAt('/teacher/game-hub?classroom=4');
+    fireEvent.click(await screen.findByRole('button', { name: '跨班賽季：查看排行與邀請' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/league?classroom=4');
+  });
+
+  it('does not change switches here — links to 班級設定 instead', async () => {
+    renderAt('/teacher/game-hub?classroom=6');
+    await screen.findByTestId('live-monitor');
+    expect(panelRendered).not.toHaveBeenCalled();
+    expect(screen.queryByRole('switch')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: '到班級設定開啟' })[0]);
+    expect(screen.getByTestId('location')).toHaveTextContent('/teacher/classroom/6?tab=settings');
+  });
+
+  it('has no 五人對抗賽／多人對抗賽 entry (#3632 v2: 老師端入口移除)', async () => {
+    renderAt();
+    await screen.findByTestId('live-monitor');
+    expect(screen.queryByText(/對抗賽/)).toBeNull();
   });
 });
 
-describe('<TeacherGameHubPage> — resilience (render smoke)', () => {
-  it('does not throw while the classroom list is still loading', () => {
-    listMyClassrooms.mockReturnValue(new Promise(() => {}));
-    expect(() => render(<TeacherGameHubPage />)).not.toThrow();
+describe('上課工具 — empty and error states', () => {
+  it('offers to create a class when there is none', async () => {
+    listMyClassrooms.mockResolvedValue({ items: [], total: 0 });
+    renderAt();
+    expect(await screen.findByText('還沒有班級')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '建立第一個班' })).toBeInTheDocument();
   });
 
-  it('shows an error message instead of crashing when the fetch fails', async () => {
-    listMyClassrooms.mockRejectedValue(new Error('network error'));
-    render(<TeacherGameHubPage />);
-    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  it('does not throw while loading', () => {
+    listMyClassrooms.mockReturnValue(new Promise(() => {}));
+    renderAt();
+    expect(screen.getByLabelText('載入中')).toBeInTheDocument();
+  });
+
+  it('shows an error with 重試 when the fetch fails', async () => {
+    listMyClassrooms.mockRejectedValue(new Error('boom'));
+    renderAt();
+    expect(await screen.findByRole('alert')).toHaveTextContent('載入班級失敗');
   });
 });

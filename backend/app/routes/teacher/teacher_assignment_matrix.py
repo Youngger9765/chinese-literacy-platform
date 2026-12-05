@@ -11,21 +11,28 @@ answers in one call:
   error rate for each part of one assignment (朗讀、理解三層次、生字), so a teacher
   can see which part the whole class got wrong without opening every student.
 
-Both are read-only and use existing columns; no schema change.
+* ``/teacher/assignments`` (#4140) — every assignment across all of the
+  teacher's classes (owned + accepted co-teaching), with the same assigned /
+  submitted counts the matrix shows, for the cross-class 「所有任務」 page.
+
+All are read-only and use existing columns; no schema change.
 """
+from collections import Counter
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from ...auth.dependencies import get_current_user
 from ...database import get_db
 from ...dependencies.tenant import _check_classroom_access
 from ...models.assignment import Assignment, AssignmentSubmission
-from ...models.school import ClassroomStudent
+from ...models.school import Classroom, ClassroomStudent, ClassroomTeacher
 from ...models.user import User
 from ...services.assignment_queries import resolve_title_for_assignment
+from ...services.classroom_dev_filter import is_dev_classroom
 
 router = APIRouter(tags=["teacher"])
 
@@ -93,11 +100,23 @@ class ItemStat(BaseModel):
     error_rate: float | None
 
 
+class CommonErrorChar(BaseModel):
+    char: str
+    # Distinct students who misread it — a teacher reads "5 人唸錯", and one
+    # student stumbling on the same character 6 times must not outrank that.
+    student_count: int
+
+
 class AssignmentItemStatsResponse(BaseModel):
     assignment_id: int
     submitted_count: int
     assigned_count: int
     items: list[ItemStat]
+    # #4140 任務結果頁「這份任務全班常錯字」. reading_count is how many of the
+    # submitted students have a reading result at all, so the page can say
+    # "N 位有朗讀紀錄" — and say nothing when the task has no reading step.
+    reading_count: int = 0
+    common_error_chars: list[CommonErrorChar] = []
 
 
 def _latest_per_student(subs: list[AssignmentSubmission]) -> dict[tuple[int, int], AssignmentSubmission]:
@@ -321,9 +340,36 @@ def get_assignment_item_stats(
 
     # Weakest part first; parts nobody has a result for go last.
     items.sort(key=lambda i: (i.correct_rate is None, i.correct_rate or 0))
+    reading_count, common_error_chars = _common_error_chars(finished)
     return AssignmentItemStatsResponse(
-        assignment_id=assignment_id, submitted_count=len(finished), assigned_count=total, items=items
+        assignment_id=assignment_id, submitted_count=len(finished), assigned_count=total, items=items,
+        reading_count=reading_count, common_error_chars=common_error_chars,
     )
+
+
+_COMMON_ERROR_CHAR_LIMIT = 10
+
+
+def _common_error_chars(sessions) -> tuple[int, list[CommonErrorChar]]:
+    """Characters the most students misread in this task (#4140).
+
+    Reads the same reading result as the 朗讀 item above (_reading_result:
+    full-text reading first). The per-submission `reading_error_chars` on
+    GET /assignments/{id} only looks at `reading_result`, so building this on
+    the page from that field would miss every class whose reading went into
+    `full_reading_result`.
+    """
+    reading_count = 0
+    students_per_char: Counter[str] = Counter()
+    for session in sessions:
+        if not _reading_result(session):
+            continue
+        reading_count += 1
+        students_per_char.update(set(_error_chars(session)))
+    ranked = sorted(students_per_char.items(), key=lambda kv: (-kv[1], kv[0]))
+    return reading_count, [
+        CommonErrorChar(char=char, student_count=n) for char, n in ranked[:_COMMON_ERROR_CHAR_LIMIT]
+    ]
 
 
 class StudentAssignmentRow(BaseModel):
@@ -418,3 +464,119 @@ def get_student_assignments(
             session_id=sub.session_id if sub is not None else None,  # Issue #3682
         ))
     return StudentAssignmentsResponse(student_id=student_id, student_name=enrollment.student.name, rows=rows)
+
+
+# ---------------------------------------------------------------------------
+# #4140: cross-class task list (「所有任務」)
+# ---------------------------------------------------------------------------
+
+# A teacher's whole history across classes; refuse rather than truncate.
+_OVERVIEW_ASSIGNMENT_LIMIT = 2_000
+
+
+class AssignmentOverviewItem(BaseModel):
+    id: int
+    title: str
+    story_id: str | None
+    classroom_id: int
+    classroom_name: str
+    grade: int | None
+    classroom_active: bool
+    due_date: datetime | None
+    is_active: bool
+    created_at: datetime | None
+    # Same numbers as the matrix: students currently enrolled who were given the
+    # task, and those whose latest attempt is submitted/graded.
+    assigned_count: int
+    submitted_count: int
+
+
+class AssignmentOverviewResponse(BaseModel):
+    items: list[AssignmentOverviewItem]
+    total: int
+
+
+def _teacher_classrooms(current_user: User, db: Session) -> list[Classroom]:
+    """Classes the teacher owns or co-teaches (accepted) — the same set as
+    GET /classrooms, without its system-admin "see everything" branch: this
+    page lists the teacher's own tasks. Dev/test classes are hidden like there."""
+    co_teaching = (
+        db.query(ClassroomTeacher.classroom_id)
+        .filter(ClassroomTeacher.teacher_id == current_user.id, ClassroomTeacher.status == "accepted")
+        .scalar_subquery()
+    )
+    classrooms = (
+        db.query(Classroom)
+        .filter(or_(Classroom.teacher_id == current_user.id, Classroom.id.in_(co_teaching)))
+        .all()
+    )
+    return [c for c in classrooms if not is_dev_classroom(c.name)]
+
+
+@router.get("/teacher/assignments", response_model=AssignmentOverviewResponse)
+def list_teacher_assignments(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    classrooms = {c.id: c for c in _teacher_classrooms(current_user, db)}
+    if not classrooms:
+        return AssignmentOverviewResponse(items=[], total=0)
+
+    assignments = (
+        db.query(Assignment)
+        .options(joinedload(Assignment.text))
+        .filter(Assignment.classroom_id.in_(list(classrooms)))
+        .order_by(Assignment.created_at.desc(), Assignment.id.desc())
+        .limit(_OVERVIEW_ASSIGNMENT_LIMIT + 1)
+        .all()
+    )
+    if len(assignments) > _OVERVIEW_ASSIGNMENT_LIMIT:
+        raise HTTPException(status_code=400, detail="任務數量超過上限，請聯絡管理員")
+
+    enrolled: dict[int, set[int]] = {}
+    for classroom_id, student_id in (
+        db.query(ClassroomStudent.classroom_id, ClassroomStudent.student_id)
+        .filter(ClassroomStudent.classroom_id.in_(list(classrooms)))
+        .all()
+    ):
+        enrolled.setdefault(classroom_id, set()).add(student_id)
+
+    assignment_ids = [a.id for a in assignments]
+    subs = (
+        db.query(AssignmentSubmission)
+        .filter(AssignmentSubmission.assignment_id.in_(assignment_ids))
+        .all()
+        if assignment_ids
+        else []
+    )
+    latest = _latest_per_student(subs)
+
+    assigned: dict[int, int] = {}
+    submitted: dict[int, int] = {}
+    classroom_of = {a.id: a.classroom_id for a in assignments}
+    for (assignment_id, student_id), sub in latest.items():
+        if student_id not in enrolled.get(classroom_of[assignment_id], set()):
+            continue  # left the class: the matrix does not count them either
+        assigned[assignment_id] = assigned.get(assignment_id, 0) + 1
+        if sub.status in _COMPLETED:
+            submitted[assignment_id] = submitted.get(assignment_id, 0) + 1
+
+    items = []
+    for a in assignments:
+        c = classrooms[a.classroom_id]
+        items.append(AssignmentOverviewItem(
+            id=a.id,
+            title=a.title or resolve_title_for_assignment(a, db),
+            story_id=a.story_id,
+            classroom_id=c.id,
+            classroom_name=c.name,
+            grade=c.grade,
+            classroom_active=bool(c.is_active),
+            due_date=a.due_date,
+            is_active=bool(a.is_active),
+            created_at=a.created_at,
+            assigned_count=assigned.get(a.id, 0),
+            submitted_count=submitted.get(a.id, 0),
+        ))
+    return AssignmentOverviewResponse(items=items, total=len(items))
+

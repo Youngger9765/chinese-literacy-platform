@@ -22,8 +22,9 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   const { pathname } = useLocation();
 
   const primaryItems: NavItem[] = [
-    { icon: '🏫', label: '班級管理', path: '/teacher' },
-    { icon: '📋', label: '作業管理', path: '/teacher/assignments' },
+    // #4140: same first-level names as the teacher nav (班級管理 merged into 首頁).
+    { icon: '🏠', label: '首頁', path: '/teacher-home' },
+    { icon: '📋', label: '所有任務', path: '/teacher/assignments' },
   ];
 
   const adminItems: NavItem[] = [

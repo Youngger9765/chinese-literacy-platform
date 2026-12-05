@@ -41,7 +41,6 @@ vi.mock('../../../services/classroomApi', () => ({
   },
 }));
 
-vi.mock('../StudentProgressTab', () => ({ default: () => <div data-testid="student-progress-tab" /> }));
 vi.mock('../TextManagementTab', () => ({ default: () => <div data-testid="text-management-tab" /> }));
 vi.mock('../StudentListTab', () => ({
   default: (props: { classroom: { name: string }; isAddStudentsOpen: boolean }) => (
@@ -52,20 +51,14 @@ vi.mock('../StudentListTab', () => ({
     />
   ),
 }));
-vi.mock('../ClassroomAnalytics', () => ({ default: () => <div data-testid="classroom-analytics" /> }));
-vi.mock('../CrossTextAnalytics', () => ({ default: () => <div data-testid="cross-text-analytics" /> }));
-vi.mock('../../components/teacher/AtRiskStudents', () => ({ default: () => <div data-testid="at-risk-students" /> }));
-vi.mock('../ErrorHeatmapTab', () => ({ default: () => <div data-testid="error-heatmap-tab" /> }));
 vi.mock('../CoTeachingTab', () => ({ default: () => <div data-testid="co-teaching-tab" /> }));
-vi.mock('../panel/TodayOverviewTab', () => ({
-  default: ({ onOpenAssignment }: { onOpenAssignment: (id: number) => void }) => (
-    <div data-testid="today-overview-tab"><button onClick={() => onOpenAssignment(7)}>查看矩陣</button></div>
-  ),
-}));
 vi.mock('../panel/AssignmentsPanel', () => ({ default: () => <div data-testid="assignments-panel" /> }));
 vi.mock('../panel/ClassSwitcher', () => ({ default: () => null }));
-vi.mock('../panel/ClassListSidebar', () => ({ default: () => null }));
-vi.mock('../panel/StudentsPanel', () => ({ default: () => <div data-testid="students-panel" /> }));
+vi.mock('../panel/ClassDataTab', () => ({
+  default: (props: { initialView?: string | null }) => (
+    <div data-testid="class-data-tab" data-initial-view={props.initialView ?? ''} />
+  ),
+}));
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -136,11 +129,14 @@ describe('ClassroomDetail (refactor characterization) — render with mock data'
     });
   });
 
-  it('renders 返回班級列表 back button', async () => {
+  // #4140: no 返回班級列表 link — the class name is the page title (and the
+  // class switcher); 首頁 in the main nav goes back to the class cards.
+  it('shows the class name as the page title, without a 返回班級列表 link', async () => {
     renderDetail();
     await waitFor(() => {
-      expect(screen.getByText(/返回班級列表/)).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { name: '三年甲班' }).length).toBeGreaterThan(0);
     });
+    expect(screen.queryByText(/返回班級列表/)).toBeNull();
   });
 
   it('renders join code prominently', async () => {
@@ -186,61 +182,23 @@ describe('ClassroomDetail — Junyi three-tab layout (#3384)', () => {
     expect(screen.getByTestId('location').textContent).toContain('tab=assignments');
   });
 
-  it('an old ?tab=progress link opens 詳細學習紀錄 directly', async () => {
-    renderDetail(42, '/teacher/classroom/42?tab=progress');
-    await waitFor(() => expect(screen.getByTestId('student-progress-tab')).toBeInTheDocument());
-  });
+  it.each(['progress', 'error-heatmap', 'analytics', 'learning'])(
+    'an old ?tab=%s link opens 班級數據 (the student roster) — its sub-views are gone (#4140)',
+    async (legacyTab) => {
+      renderDetail(42, `/teacher/classroom/42?tab=${legacyTab}`);
+      await waitFor(() => expect(screen.getByTestId('class-data-tab')).toBeInTheDocument());
+      expect(screen.getByRole('tab', { name: '班級數據' })).toHaveAttribute('aria-selected', 'true');
+    },
+  );
 
-  it.each([
-    ['error-heatmap', 'error-heatmap-tab'],
-    ['analytics', 'classroom-analytics'],
-    ['learning', 'student-progress-tab'],
-  ])('an old ?tab=%s link opens its data view directly', async (legacyTab, testId) => {
-    renderDetail(42, `/teacher/classroom/42?tab=${legacyTab}`);
-    await waitFor(() => expect(screen.getByTestId(testId)).toBeInTheDocument());
-  });
-
-  it('an explicit valid view overrides the legacy tab hint', async () => {
-    renderDetail(42, '/teacher/classroom/42?tab=progress&view=analytics');
-    await waitFor(() => expect(screen.getByTestId('classroom-analytics')).toBeInTheDocument());
-    expect(screen.queryByTestId('student-progress-tab')).not.toBeInTheDocument();
-  });
-
-  it('persists a selected data view through the URL and remount', async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderDetail(42, '/teacher/classroom/42?tab=data');
-    await user.click(await screen.findByRole('button', { name: '學習分析' }));
-    expect(screen.getByTestId('location').textContent).toContain('tab=data');
-    expect(screen.getByTestId('location').textContent).toContain('view=analytics');
-    expect(screen.getByTestId('classroom-analytics')).toBeInTheDocument();
-
-    const url = `/teacher/classroom/42${screen.getByTestId('location').textContent}`;
-    unmount();
-    renderDetail(42, url);
-    expect(await screen.findByTestId('classroom-analytics')).toBeInTheDocument();
-    expect(screen.getByTestId('cross-text-analytics')).toBeInTheDocument();
+  it('an old ?view=at-risk link is handed to the roster so it opens on 需要關注', async () => {
+    renderDetail(42, '/teacher/classroom/42?tab=data&view=at-risk');
+    await waitFor(() => expect(screen.getByTestId('class-data-tab')).toHaveAttribute('data-initial-view', 'at-risk'));
   });
 
   it('協同教師 is reachable under 班級設定', async () => {
     renderDetail();
     await waitFor(() => expect(screen.getByTestId('co-teaching-tab')).toBeInTheDocument());
-  });
-
-  it('查看矩陣 on 今日總覽 lands on 指派任務 with that assignment open (#3376 audit)', async () => {
-    const user = userEvent.setup();
-    renderDetail(42, '/teacher/classroom/42?tab=data');
-    await user.click(await screen.findByRole('button', { name: '查看矩陣' }));
-    const search = screen.getByTestId('location').textContent ?? '';
-    expect(search).toContain('tab=assignments');
-    expect(search).toContain('assignment=7');
-  });
-
-  it('學生總表 shows the student panel while keeping 班級數據 selected', async () => {
-    const user = userEvent.setup();
-    renderDetail(42, '/teacher/classroom/42?tab=data');
-    await user.click(await screen.findByRole('button', { name: '學生總表' }));
-    expect(screen.getByTestId('students-panel')).toBeInTheDocument();
-    expect(screen.getByTestId('location').textContent).toContain('tab=data');
   });
 });
 
@@ -311,7 +269,8 @@ describe('ClassroomDetail — student roster in the class header (#3367, collaps
       students: [{ id: 5, name: '小明', email: 'a@b.c', enrolled_at: '2026-01-01T00:00:00Z' }],
     } as never);
     const user = userEvent.setup();
-    renderDetail();
+    // #4140: a class with students opens on 指派任務 — the roster is on 班級設定.
+    renderDetail(42, '/teacher/classroom/42?tab=settings');
     const roster = await screen.findByTestId('student-list-tab');
     expect(roster.getAttribute('data-classroom')).toBe('三年甲班');
     expect(roster.getAttribute('data-add-open')).toBe('false');

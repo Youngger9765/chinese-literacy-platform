@@ -6,7 +6,7 @@
  * - LibraryPage    — student library with story browsing
  * - WritePage      — standalone character writing practice
  * - ClassroomDetailPage  — resolves :id param and renders ClassroomDetail
- * - TeacherDashboardPage — thin wrapper around TeacherDashboard
+ * - TeacherClassesRedirect — /teacher → /teacher-home (班級管理 merged into 首頁, #4140)
  * - OnboardingWrapper    — first-time student onboarding overlay
  */
 import React, { Suspense, useState } from 'react';
@@ -42,7 +42,6 @@ const SELF_PRACTICE_SCOPED_KEY_PREFIXES = [
 
 // Lazy-loaded — only needed when route is active
 const ClassroomDetail = lazy(() => import('../teacher/ClassroomDetail'));
-const TeacherDashboard = lazy(() => import('../teacher/TeacherDashboard'));
 const OnboardingGuide = lazy(() => import('../../components/OnboardingGuide'));
 
 /**
@@ -251,7 +250,7 @@ export const WritePage: React.FC = () => {
  * Teacher classroom detail page — extracts classroomId from URL params.
  *
  * #3411: a classroom just created by this same navigation (see
- * TeacherDashboardPage below) arrives as router state, so ClassroomDetail
+ * TeacherHome → TeacherDashboard) arrives as router state, so ClassroomDetail
  * can render it the instant it mounts instead of depending on a fresh
  * GET /api/classrooms/:id that was observed racing with this very
  * navigation and occasionally losing it.
@@ -265,7 +264,7 @@ export const ClassroomDetailPage: React.FC = () => {
   const justCreated = navState?.justCreated;
 
   if (classroomId == null || isNaN(classroomId)) {
-    return <Navigate to="/teacher" replace />;
+    return <Navigate to="/teacher-home" replace />;
   }
 
   const initialClassroom =
@@ -278,22 +277,19 @@ export const ClassroomDetailPage: React.FC = () => {
       classroomId={classroomId}
       initialClassroom={initialClassroom}
       initialAddResult={justCreated && justCreated.id === classroomId ? navState?.createdStudents : undefined}
-      onBack={() => navigate('/teacher')}
+      onBack={() => navigate('/teacher-home')}
     />
   );
 };
 
-/** Teacher dashboard page — wraps TeacherDashboard with navigation. */
-export const TeacherDashboardPage: React.FC = () => {
-  const navigate = useNavigate();
-
-  return (
-    <TeacherDashboard
-      onSelectClassroom={(id, justCreated, createdStudents) =>
-        navigate(`/teacher/classroom/${id}`, justCreated ? { state: { justCreated, createdStudents } } : undefined)
-      }
-    />
-  );
+/**
+ * #4140: /teacher (班級管理) merged into 首頁 — TeacherHome renders the class
+ * cards and the 建立班級 dialog. Router state (e.g. intent:'create' sent by
+ * older links) is carried over so those links keep opening the dialog.
+ */
+export const TeacherClassesRedirect: React.FC = () => {
+  const location = useLocation();
+  return <Navigate to="/teacher-home" replace state={location.state} />;
 };
 
 /** Onboarding overlay — shown once for students who haven't completed onboarding. */

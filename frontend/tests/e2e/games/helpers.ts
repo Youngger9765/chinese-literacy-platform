@@ -367,10 +367,13 @@ export async function loginViaUI(
   await page.waitForTimeout(4000);
 }
 
-/** Navigate from wherever the student currently is to the game hub via the
- * real sidebar entry (not a direct `page.goto('/game-hub')`). */
+/** Navigate from wherever the user currently is to the game hub via the
+ * real sidebar entry (not a direct `page.goto('/game-hub')`).
+ * #4140: the teacher entry is now 「上課工具」 (same /teacher/game-hub);
+ * students still see 「遊戲區」. Match either, by prefix — the teacher
+ * button's accessible name also carries its description line. */
 export async function openGameHubViaSidebar(page: Page): Promise<void> {
-  await page.getByRole('button', { name: '遊戲區' }).first().click();
+  await page.getByRole('button', { name: /^(遊戲區|上課工具)/ }).first().click();
   await page.waitForURL(/\/(game-hub|teacher\/game-hub)/, { timeout: 15000 });
 }
 

@@ -67,7 +67,7 @@ describe('TextManagementTab — copyright checkbox behavior for platform texts (
     await waitFor(() => expect(screen.queryByText('載入課文列表...')).not.toBeInTheDocument());
 
     // Open the assign selector
-    const assignBtn = screen.getByRole('button', { name: /指派課文/ });
+    const assignBtn = screen.getByRole('button', { name: /上架課文/ });
     fireEvent.click(assignBtn);
 
     // Wait for stories to load
@@ -83,13 +83,13 @@ describe('TextManagementTab — copyright checkbox behavior for platform texts (
     await waitFor(() => expect(screen.queryByText('載入課文列表...')).not.toBeInTheDocument());
 
     // Open assign selector
-    fireEvent.click(screen.getByRole('button', { name: /指派課文/ }));
+    fireEvent.click(screen.getByRole('button', { name: /上架課文/ }));
 
     // Wait for stories
     await waitFor(() => expect(screen.getByText('贏得喝采的輸家')).toBeInTheDocument());
 
     // All assign buttons should be enabled immediately (no checkbox gating)
-    const allAssignBtns = screen.getAllByRole('button', { name: /^指派$/ });
+    const allAssignBtns = screen.getAllByRole('button', { name: /^上架$/ });
     expect(allAssignBtns.length).toBeGreaterThan(0);
     allAssignBtns.forEach((btn) => {
       expect(btn).not.toBeDisabled();
@@ -103,11 +103,11 @@ describe('TextManagementTab — copyright checkbox behavior for platform texts (
 
     await waitFor(() => expect(screen.queryByText('載入課文列表...')).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: /指派課文/ }));
+    fireEvent.click(screen.getByRole('button', { name: /上架課文/ }));
 
     await waitFor(() => expect(screen.getByText('贏得喝采的輸家')).toBeInTheDocument());
 
-    const assignBtns = screen.getAllByRole('button', { name: /^指派$/ });
+    const assignBtns = screen.getAllByRole('button', { name: /^上架$/ });
     fireEvent.click(assignBtns[0]);
 
     await waitFor(() => expect(assignText).toHaveBeenCalledWith(
@@ -123,7 +123,7 @@ describe('TextManagementTab — copyright checkbox behavior for platform texts (
 
     await waitFor(() => expect(screen.queryByText('載入課文列表...')).not.toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: /指派課文/ }));
+    fireEvent.click(screen.getByRole('button', { name: /上架課文/ }));
 
     await waitFor(() => expect(screen.getByText('贏得喝采的輸家')).toBeInTheDocument());
 

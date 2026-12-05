@@ -28,10 +28,8 @@ vi.mock('../../../services/progressApi', () => ({
   getStoryRecommendations: vi.fn().mockResolvedValue({ recommendations: [], total: 0 }),
 }));
 
-import StudentProgressCard from '../components/StudentProgressCard';
 import StudentPreviewPage from '../StudentPreviewPage';
 import { getStoryRecommendations } from '../../../services/progressApi';
-import type { StudentProgress } from '../../../services/teacherApi';
 
 /** 會讓老師以為「看得到學生當下畫面／作答」的說法，一律不准出現。 */
 const FORBIDDEN = [
@@ -43,56 +41,10 @@ const FORBIDDEN = [
   '實際看到什麼',
 ];
 
-const student: StudentProgress = {
-  student_id: 7,
-  student_name: '小美',
-  last_session_date: '2026-09-13',
-  last_text_title: '十秒的背後',
-  total_sessions: 2,
-  tags: [],
-};
-
 describe('教師端「推薦練習」的命名 (#3220)', () => {
-  it('學生卡片上的按鈕叫「推薦練習」，不叫「預覽」', () => {
-    render(
-      <MemoryRouter>
-        <StudentProgressCard
-          student={student}
-          isExpanded={false}
-          isPreviewLoading={false}
-          instructionCount={0}
-          onExpand={vi.fn()}
-          onPreview={vi.fn()}
-          onInstruction={vi.fn()}
-          onManageTags={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole('button', { name: /推薦練習/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^預覽$/ })).toBeNull();
-  });
-
-  it('卡片上沒有任何「看得到學生畫面」的說法（含 tooltip）', () => {
-    const { container } = render(
-      <MemoryRouter>
-        <StudentProgressCard
-          student={student}
-          isExpanded={false}
-          isPreviewLoading={false}
-          instructionCount={0}
-          onExpand={vi.fn()}
-          onPreview={vi.fn()}
-          onInstruction={vi.fn()}
-          onManageTags={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-    // 連 title 屬性一起掃 —— 誤導的說法上次就是寫在 tooltip 裡
-    const haystack = container.innerHTML;
-    for (const phrase of FORBIDDEN) {
-      expect(haystack).not.toContain(phrase);
-    }
-  });
+  // #4140: the 推薦練習 button now lives on the student page (roster/StudentPage);
+  // the same two locks (named 推薦練習, no FORBIDDEN phrase incl. tooltips) are in
+  // panel/roster/__tests__/StudentPage.test.tsx. StudentProgressCard was removed.
 
   it('推薦頁的 banner 主動說明「這裡看不到他當下的畫面或作答」', () => {
     render(

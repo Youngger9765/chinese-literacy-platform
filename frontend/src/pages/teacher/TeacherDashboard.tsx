@@ -27,8 +27,21 @@ import { Skeleton, SkeletonText } from '../../components/ui/Skeleton';
 import LoadingIndicator from '../../components/ui/LoadingIndicator';
 import { useToast } from '../../components/ui/Toast';
 import JunyiClassImportSection from './JunyiClassImportSection';
+import type { TeacherAssignmentOverviewItem } from '../../services/teacherApi';
+import { isPastDue } from '../../utils/dueDate';
+import { compareClassNames, groupClassroomsByGrade } from './groupClassroomsByGrade';
 
 interface TeacherDashboardProps {
+  /** Page title. #4140: rendered by 首頁 (TeacherHome) with the greeting. */
+  heading?: string;
+  /** Extra header buttons before 建立班級 (#4140: 首頁's 「＋ 指派任務」). */
+  headerActions?: React.ReactNode;
+  /**
+   * #4140: the newest running task per class, shown on its card so 「誰還沒交」
+   * is one tap from 首頁 (onOpenTask opens that task's result page).
+   */
+  taskSummaries?: Map<number, TeacherAssignmentOverviewItem>;
+  onOpenTask?: (classroomId: number, assignmentId: number) => void;
   onSelectClassroom: (
     classroomId: number,
     justCreated?: ClassroomResponse,
@@ -36,7 +49,7 @@ interface TeacherDashboardProps {
   ) => void;
 }
 
-const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onSelectClassroom }) => {
+const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ heading = '我的班級', headerActions, taskSummaries, onOpenTask, onSelectClassroom }) => {
   const { token, user } = useAuth();
   const { activeSchoolId: teacherSchoolId, hasMultipleSchools } = useWorkspace();
   const location = useLocation();
@@ -46,9 +59,9 @@ const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onSelectClassroom }
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Search & sort state
+  // Search state. #4140: the sort dropdown is gone — cards are always grouped
+  // by grade (teachers often teach several grades) and sorted by name inside.
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'name' | 'grade' | 'students'>('name');
 
   // Create form state
   const { toast, showToast } = useToast();
@@ -94,12 +107,10 @@ const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onSelectClassroom }
       : classrooms;
     return base
       .filter((cr) => !searchQuery || cr.name.toLowerCase().includes(searchQuery.toLowerCase()))
-      .sort((a, b) => {
-        if (sortBy === 'grade') return (a.grade ?? 99) - (b.grade ?? 99);
-        if (sortBy === 'students') return b.student_count - a.student_count;
-        return a.name.localeCompare(b.name, 'zh-TW');
-      });
-  }, [classrooms, searchQuery, sortBy, hasMultipleSchools, teacherSchoolId]);
+      .sort((a, b) => compareClassNames(a.name, b.name));
+  }, [classrooms, searchQuery, hasMultipleSchools, teacherSchoolId]);
+
+  const classroomGroups = useMemo(() => groupClassroomsByGrade(visibleClassrooms), [visibleClassrooms]);
 
   const loadClassrooms = useCallback(async () => {
     if (!token) return;
@@ -270,7 +281,7 @@ const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onSelectClassroom }
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
-              {isReportsIntent ? '查看學習報告' : '班級管理'}
+              {isReportsIntent ? '查看學習報告' : heading}
             </h1>
             {isLoading ? (
               <Skeleton className="mt-2 h-4 w-28 rounded-sm" />
@@ -281,6 +292,7 @@ const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onSelectClassroom }
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
             {/* School switcher — only shown when teacher belongs to multiple schools */}
             <SchoolSwitcher />
+            {headerActions}
             {/* Issue #3992: Junyi teal (#19A696) -- same token already used
                 for every other step of this same "建立班級" flow (the
                 in-modal radio/confirm buttons, #3989), just the trigger
@@ -312,7 +324,7 @@ const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onSelectClassroom }
           </div>
         )}
 
-        {/* Search & sort */}
+        {/* Search */}
         {!isLoading && classrooms.length > 0 && (
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex-1 relative">
@@ -327,15 +339,6 @@ const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onSelectClassroom }
                 className="w-full h-10 pl-9 pr-3 rounded-lg border border-gray-300 text-gray-900 bg-white placeholder-gray-400 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#19A696]/40 focus:border-[#19A696] transition-colors"
               />
             </div>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'name' | 'grade' | 'students')}
-              className="h-10 px-3 rounded-lg border border-gray-300 text-gray-900 bg-white text-sm focus:outline-hidden focus:ring-2 focus:ring-[#19A696]/40 focus:border-[#19A696] transition-colors"
-            >
-              <option value="name">依名稱排序</option>
-              <option value="grade">依年級排序</option>
-              <option value="students">依人數排序</option>
-            </select>
           </div>
         )}
 
@@ -697,44 +700,75 @@ const TeacherDashboard: React.FC<TeacherDashboardProps> = ({ onSelectClassroom }
           </div>
         )}
 
-        {/* Classroom grid */}
+        {/* Classroom grid — #4140: one section per grade */}
         {!isLoading && !error && visibleClassrooms.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {visibleClassrooms.map((cr) => {
-              const isCoTeacher = user?.id != null && cr.teacher_id !== user.id;
-              return (
-                <button
-                  key={cr.id}
-                  onClick={() => onSelectClassroom(cr.id)}
-                  className="bg-white rounded-2xl shadow-card p-5 text-left hover:shadow-md transition-all group cursor-pointer"
+          <div className="space-y-6">
+            {classroomGroups.map((group) => (
+              <section key={group.key} aria-labelledby={`class-group-${group.key}`}>
+                <h2
+                  id={`class-group-${group.key}`}
+                  className="text-sm font-semibold text-gray-500 mb-2"
                 >
-                  <div className="flex items-start justify-between mb-3">
-                    <h3 className="font-bold text-gray-900 group-hover:text-[#11806F] transition-colors">
-                      {cr.name}
-                    </h3>
-                    <div className="flex gap-1 flex-wrap justify-end">
-                      {isCoTeacher && (
-                        <span className="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-sm border border-green-200">
-                          協同教師
-                        </span>
+                  {group.label}
+                  <span className="ml-1.5 font-normal text-gray-400">{group.classrooms.length} 班</span>
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {group.classrooms.map((cr) => {
+                    const isCoTeacher = user?.id != null && cr.teacher_id !== user.id;
+                    const task = taskSummaries?.get(cr.id);
+                    return (
+                      <div key={cr.id} className="bg-white rounded-2xl shadow-card hover:shadow-md transition-all group flex flex-col">
+                      <button
+                        onClick={() => onSelectClassroom(cr.id)}
+                        className="flex-1 flex flex-col justify-start p-5 text-left cursor-pointer rounded-2xl"
+                      >
+                        <div className="flex items-start justify-between mb-3">
+                          <h3 className="font-bold text-gray-900 group-hover:text-[#11806F] transition-colors">
+                            {cr.name}
+                          </h3>
+                          <div className="flex gap-1 flex-wrap justify-end">
+                            {isCoTeacher && (
+                              <span className="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-sm border border-green-200">
+                                協同教師
+                              </span>
+                            )}
+                            {!cr.is_active && (
+                              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-sm">
+                                已停用
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="space-y-1.5 text-sm text-gray-500">
+                          {cr.grade != null && (
+                            <p>{cr.grade} 年級</p>
+                          )}
+                          <p>{cr.student_count} 位學生</p>
+                          <p className="text-xs">{formatDate(cr.created_at)}</p>
+                        </div>
+                      </button>
+                      {task && onOpenTask && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenTask(cr.id, task.id)}
+                          aria-label={`${cr.name} 進行中的任務：${task.title}，已交 ${task.submitted_count} / ${task.assigned_count}`}
+                          className="mx-3 mb-3 px-3 py-2 rounded-xl bg-gray-50 hover:bg-gray-100 text-left text-sm cursor-pointer"
+                        >
+                          <span className="block text-xs text-gray-500">
+                            {isPastDue(task.due_date) ? '已截止的任務' : '進行中的任務'}
+                          </span>
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="truncate font-medium text-gray-900">{task.title}</span>
+                            <span className="shrink-0 tabular-nums text-gray-700">已交 {task.submitted_count} / {task.assigned_count}</span>
+                          </span>
+                        </button>
                       )}
-                      {!cr.is_active && (
-                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-sm">
-                          已停用
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="space-y-1.5 text-sm text-gray-500">
-                    {cr.grade != null && (
-                      <p>{cr.grade} 年級</p>
-                    )}
-                    <p>{cr.student_count} 位學生</p>
-                    <p className="text-xs">{formatDate(cr.created_at)}</p>
-                  </div>
-                </button>
-              );
-            })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
         )}
 

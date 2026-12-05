@@ -33,6 +33,24 @@ export function assignmentCsv(matrix: AssignmentMatrixResponse, assignmentId: nu
   return ['學生,狀態,分數', ...rows].join('\r\n');
 }
 
+/**
+ * #4140: the same CSV built from GET /assignments/{id} — the task result page
+ * loads that (it also covers closed tasks, which the active-only matrix leaves out).
+ */
+export interface TaskResultRow {
+  name: string;
+  /** 已交 / 進行中 / 未開始 / 逾期未交 */
+  label: string;
+  score: number | null;
+}
+
+export function taskResultCsv(rows: TaskResultRow[]): string {
+  const lines = rows.map((r) =>
+    [field(r.name), r.label, r.score !== null && r.label === '已交' ? String(Math.round(r.score)) : ''].join(','),
+  );
+  return ['學生,狀態,分數', ...lines].join('\r\n');
+}
+
 /** Download with a BOM so Excel opens the Chinese correctly. */
 export function downloadAssignmentCsv(filename: string, csv: string): void {
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });

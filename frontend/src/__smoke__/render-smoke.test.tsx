@@ -87,6 +87,9 @@ vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
   useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'k' }),
   useParams: () => ({}),
+  // #4140: AssignmentsPanel reads ?from=; without this it threw a non-TDZ
+  // error that mountGuard swallows, so the panel was not really mounted.
+  useSearchParams: () => [new URLSearchParams(), vi.fn()],
   Link: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   NavLink: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -117,12 +120,12 @@ import ClassicalText from '../components/reading-steps/ClassicalText';
 import ClassicalWordMatching from '../components/reading-steps/ClassicalWordMatching';
 import ClassicalSentenceMatching from '../components/reading-steps/ClassicalSentenceMatching';
 import ClassicalSelfChallenge from '../components/reading-steps/ClassicalSelfChallenge';
-import TodayOverviewTab from '../pages/teacher/panel/TodayOverviewTab';
 import AssignmentsPanel from '../pages/teacher/panel/AssignmentsPanel';
 import AssignmentMatrixGrid from '../pages/teacher/panel/AssignmentMatrixGrid';
 import AssignmentItemStats from '../pages/teacher/panel/AssignmentItemStats';
 import ClassSwitcher from '../pages/teacher/panel/ClassSwitcher';
-import StudentsPanel from '../pages/teacher/panel/StudentsPanel';
+import StudentRoster from '../pages/teacher/panel/roster/StudentRoster';
+import StudentPage from '../pages/teacher/panel/roster/StudentPage';
 
 // ── Minimal fixtures ─────────────────────────────────────────────────────────
 
@@ -545,14 +548,15 @@ describe('render-smoke: LessonAudioTable — admin audio table mounts without TD
 });
 
 describe('render-smoke: teacher panel (#3367) mounts without TDZ', () => {
-  it('TodayOverviewTab', () => {
-    mountGuard('TodayOverviewTab', <TodayOverviewTab classroomId={1} onOpenAssignment={() => {}} onOpenAtRisk={() => {}} />);
+  // #4140: 班級數據 = StudentRoster ↔ StudentPage (今日總覽 removed).
+  it('StudentRoster', () => {
+    mountGuard('StudentRoster', <StudentRoster classroomId={1} onSelectStudent={() => {}} />);
   });
   it('AssignmentsPanel', () => {
     mountGuard('AssignmentsPanel', <AssignmentsPanel classroomId={1} selectedAssignmentId={null} onSelectAssignment={() => {}} onOpenStudent={() => {}} />);
   });
-  it('StudentsPanel', () => {
-    mountGuard('StudentsPanel', <StudentsPanel classroomId={1} selectedStudentId={null} onSelectStudent={() => {}} />);
+  it('StudentPage', () => {
+    mountGuard('StudentPage', <StudentPage classroomId={1} studentId={1} onBack={() => {}} />);
   });
   it('AssignmentMatrixGrid', () => {
     mountGuard('AssignmentMatrixGrid', <AssignmentMatrixGrid data={{ students: [], assignments: [], cells: [] }} onOpenAssignment={() => {}} />);
@@ -561,6 +565,6 @@ describe('render-smoke: teacher panel (#3367) mounts without TDZ', () => {
     mountGuard('AssignmentItemStats', <AssignmentItemStats data={{ assignment_id: 1, submitted_count: 0, assigned_count: 0, items: [] }} />);
   });
   it('ClassSwitcher', () => {
-    mountGuard('ClassSwitcher', <ClassSwitcher currentId={1} onSwitch={() => {}} />);
+    mountGuard('ClassSwitcher', <ClassSwitcher currentId={1} currentName="三年甲班" onSwitch={() => {}} />);
   });
 });

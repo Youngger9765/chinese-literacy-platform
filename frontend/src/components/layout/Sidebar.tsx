@@ -28,7 +28,7 @@ import NotificationBell from '../teacher/NotificationBell';
 import ZhuyinToggle from '../ui/ZhuyinToggle';
 import { SIDEBAR_STORAGE_KEY, isActive } from './sidebarUtils';
 import { StudentSidebar, getStudentNavItems, studentToolsItems } from './StudentSidebar';
-import { TeacherSidebar, getTeacherNavItems } from './TeacherSidebar';
+import { TeacherSidebar, getTeacherNavItems, TEACHER_HELP_ITEM } from './TeacherSidebar';
 import { AdminSidebar, getAdminExtraItems } from './AdminSidebar';
 import type { NavItem } from './NavButton';
 
@@ -338,6 +338,8 @@ const Sidebar: React.FC<SidebarProps> = ({ pendingAssignmentCount }) => {
 
   const mobileExtraItems: NavItem[] = [
     ...(activeView === 'admin' ? getAdminExtraItems() : []),
+    // #4140: 使用說明 is no longer a primary teacher item; it lives in 「更多」.
+    ...(activeView === 'teacher' || activeView === 'admin' ? [TEACHER_HELP_ITEM] : []),
     // #3425: teacher view (plain teacher role, not admin) only has 3 primary
     // items and no extras, so the "更多" button never appeared on a phone --
     // there was no mobile path to 登出/隱私政策 at all. Giving it this one
@@ -506,6 +508,26 @@ const Sidebar: React.FC<SidebarProps> = ({ pendingAssignmentCount }) => {
             onThresholdChange={setDifficultThreshold}
           />
             </div>
+          )}
+
+          {/* #4140: 使用說明 moved from the primary teacher nav to the footer. */}
+          {(activeView === 'teacher' || activeView === 'admin') && (
+            <button
+              type="button"
+              onClick={() => handleNavigate(TEACHER_HELP_ITEM.path)}
+              aria-label={TEACHER_HELP_ITEM.label}
+              title={collapsed ? TEACHER_HELP_ITEM.label : undefined}
+              aria-current={isActive(pathname, TEACHER_HELP_ITEM.path) ? 'page' : undefined}
+              className={`
+                flex items-center gap-2 rounded-lg transition-colors text-gray-500 hover:text-gray-800 hover:bg-gray-100
+                focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1
+                min-h-[44px]
+                ${collapsed ? 'justify-center px-2 py-2.5 w-full' : 'px-3 py-2 w-full text-sm'}
+              `}
+            >
+              <span className="text-lg shrink-0" aria-hidden="true">{TEACHER_HELP_ITEM.icon}</span>
+              {!collapsed && <span>{TEACHER_HELP_ITEM.label}</span>}
+            </button>
           )}
 
           <button
