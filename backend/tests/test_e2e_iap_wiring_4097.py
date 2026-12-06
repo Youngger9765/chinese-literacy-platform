@@ -350,3 +350,35 @@ def test_sanitize_removes_planted_symlinks_and_creds():
         assert (report_dir / "playwright-report" / "index.html").exists(), (
             "real report files must survive"
         )
+
+
+# ── 8: a merge to staging runs E2E by itself (Young 2026-12-06) ─────────
+# Before this, a merge only deployed; the E2E re-check against what staging
+# now serves had to be dispatched by hand, so it was routinely skipped.
+
+STAGING_DEPLOY_WF = REPO / ".github" / "workflows" / "staging-deploy.yml"
+
+
+def test_staging_deploy_dispatches_e2e_after_smoke_test():
+    doc = yaml.safe_load(STAGING_DEPLOY_WF.read_text(encoding="utf-8"))
+    jobs = doc.get("jobs") or {}
+    callers = [
+        (name, job) for name, job in jobs.items()
+        if "gh workflow run e2e-tests.yml" in json.dumps(job.get("steps") or [])
+    ]
+    assert len(callers) == 1, "staging-deploy.yml must start the E2E workflow exactly once"
+    name, job = callers[0]
+    needs = job.get("needs")
+    needs = [needs] if isinstance(needs, str) else (needs or [])
+    assert "smoke-test" in needs, "E2E must wait until the deploy passed its smoke test"
+    assert "--ref staging" in json.dumps(job["steps"])
+    assert job.get("permissions") == {"actions": "write"}, (
+        "dispatching needs actions:write and nothing else (no id-token here)"
+    )
+    assert "uses" not in job, (
+        "a `uses:` call would hold the staging-deploy lock for the whole E2E run"
+    )
+    # the dispatched run must actually test (not skipped) and judge deployed code
+    e2e = yaml.safe_load(E2E_WF.read_text(encoding="utf-8"))
+    assert "workflow_dispatch" in e2e.get("on", e2e.get(True))
+    assert "workflow_dispatch" in _step("Run E2E tests")["env"]["E2E_EXPECT_DEPLOYED"]
