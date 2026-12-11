@@ -9,7 +9,7 @@
 
 **用途**：自動查詢本週 PR/issue 數據，產出 4 份文件（議程、貢獻紀錄、兩份技能樹 JSON），全部進私有 L2 `kist-curriculum` 直接 push
 
-⛔ **L3 是開源公開 repo，任何內部會議議程、紀錄、逐字稿都不准放進 L3（Young 2026-11-19 明令）**。議程與貢獻紀錄寫進私有 L2 repo `kist-curriculum`（本機 `/Users/young/project/kist-curriculum`）並在那裡直接 commit + push；L3 這邊只開 PR 更新實習生技能樹 JSON，PR 標題與內文**不寫任何議程內容**。
+⛔ **L3 是開源公開 repo，任何內部會議議程、紀錄、逐字稿、實習生評分都不准放進 L3（Young 2026-11-19、2026-12-11 明令）**。議程、貢獻紀錄與技能樹 JSON 都寫進私有 L2 repo `kist-curriculum`（本機 `/Users/young/project/kist-curriculum`）並在那裡直接 commit + push。L3 這邊不需要 PR；真的另外改了 L3 檔案時，PR 標題與內文**不寫任何議程或評分內容**。
 
 **參考 PR**：#1483（merged 2026-05-07）是這個 skill 第一次跑的完整範例
 
@@ -357,7 +357,15 @@ cd ../chinese-literacy-platform-issue-${ISSUE_NUM}
 
 ---
 
-## Step 4：Commit + Push + PR
+## Step 4：Commit + Push
+
+**驗證 JSON 格式（先跑這段，過了才往下 commit）**：
+```bash
+jq . ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/raymond.json > /dev/null && echo "raymond.json OK"
+jq . ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/xiung.json   > /dev/null && echo "xiung.json OK"
+```
+
+若 `jq` 報 parse error，先修再 push。
 
 ```bash
 # ① 議程 + 貢獻紀錄 → 私有 L2（直接 commit + push 到 main）
@@ -377,13 +385,6 @@ git -C "$L2" commit -m "docs(interns): ${MEETING_DATE} skill trees"
 git -C "$L2" push origin main
 ```
 
-**驗證 JSON 格式（push 前必跑）**：
-```bash
-jq . ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/raymond.json > /dev/null && echo "raymond.json OK"
-jq . ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/xiung.json   > /dev/null && echo "xiung.json OK"
-```
-
-若 `jq` 報 parse error，先修再 push。
 
 ---
 
