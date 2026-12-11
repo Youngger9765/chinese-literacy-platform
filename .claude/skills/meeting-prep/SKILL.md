@@ -7,9 +7,9 @@
 
 **重要原則：不假設會議日期。** 沒有指定日期 → 必問。
 
-**用途**：自動查詢本週 PR/issue 數據，產出 4 份文件（議程 + 貢獻紀錄 → 私有 L2 `kist-curriculum` 直接 push；靖杭 JSON + 啟翔 JSON → L3 開 PR 到 staging，等 Young admin merge）
+**用途**：自動查詢本週 PR/issue 數據，產出 4 份文件（議程、貢獻紀錄、兩份技能樹 JSON），全部進私有 L2 `kist-curriculum` 直接 push
 
-⛔ **L3 是開源公開 repo，任何內部會議議程、紀錄、逐字稿都不准放進 L3（Young 2026-11-19 明令）**。議程與貢獻紀錄寫進私有 L2 repo `kist-curriculum`（本機 `/Users/young/project/kist-curriculum`）並在那裡直接 commit + push；L3 這邊只開 PR 更新實習生技能樹 JSON，PR 標題與內文**不寫任何議程內容**。
+⛔ **L3 是開源公開 repo，任何內部會議議程、紀錄、逐字稿、實習生評分都不准放進 L3（Young 2026-11-19、2026-12-11 明令）**。議程、貢獻紀錄與技能樹 JSON 都寫進私有 L2 repo `kist-curriculum`（本機 `/Users/young/project/kist-curriculum`）並在那裡直接 commit + push。L3 這邊不需要 PR；真的另外改了 L3 檔案時，PR 標題與內文**不寫任何議程或評分內容**。
 
 **參考 PR**：#1483（merged 2026-05-07）是這個 skill 第一次跑的完整範例
 
@@ -136,8 +136,9 @@ gh issue list \
 ### 1d. 讀取 intern JSON 現狀
 
 ```bash
-cat frontend/public/intern-training/interns/raymond.json | jq '{lastReview,skills_summary: (.skills | to_entries | map({(.key): .value.level}) | add)}'
-cat frontend/public/intern-training/interns/xiung.json   | jq '{lastReview,skills_summary: (.skills | to_entries | map({(.key): .value.level}) | add)}'
+git -C ~/project/kist-curriculum pull --ff-only   # 評分在私有 repo，先更新再讀
+cat ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/raymond.json | jq '{lastReview,skills_summary: (.skills | to_entries | map({(.key): .value.level}) | add)}'
+cat ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/xiung.json   | jq '{lastReview,skills_summary: (.skills | to_entries | map({(.key): .value.level}) | add)}'
 ```
 
 ### 1e. 最近 agenda 範本
@@ -356,7 +357,15 @@ cd ../chinese-literacy-platform-issue-${ISSUE_NUM}
 
 ---
 
-## Step 4：Commit + Push + PR
+## Step 4：Commit + Push
+
+**驗證 JSON 格式（先跑這段，過了才往下 commit）**：
+```bash
+jq . ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/raymond.json > /dev/null && echo "raymond.json OK"
+jq . ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/xiung.json   > /dev/null && echo "xiung.json OK"
+```
+
+若 `jq` 報 parse error，先修再 push。
 
 ```bash
 # ① 議程 + 貢獻紀錄 → 私有 L2（直接 commit + push 到 main）
@@ -369,29 +378,19 @@ git -C "$L2" push origin main
 # 把私有 GitHub 檔案連結發給與會者：
 # https://github.com/Youngger9765/kist-curriculum/blob/main/meetings/${MEETING_DATE}-agenda.md
 
-# ② 技能樹 JSON → L3 PR（⛔ 不 add 任何會議檔）
-cd ../chinese-literacy-platform-issue-${ISSUE_NUM}
-
-git add \
-  frontend/public/intern-training/interns/raymond.json \
-  frontend/public/intern-training/interns/xiung.json
-
-git commit -m "docs(interns): ${MEETING_DATE} skill trees (Related to #${ISSUE_NUM})"
-
-git push -u origin "$BRANCH"
+# ② 技能樹 JSON → 同一個私有 repo（⛔ 不准加進本 repo：本 repo 公開，會直接發佈到正式網站）
+INTERNS=l3-docs-originals/intern-training/frontend/public/intern-training/interns
+git -C "$L2" add "$INTERNS/raymond.json" "$INTERNS/xiung.json"
+git -C "$L2" commit -m "docs(interns): ${MEETING_DATE} skill trees"
+git -C "$L2" push origin main
 ```
 
-**驗證 JSON 格式（push 前必跑）**：
-```bash
-jq . frontend/public/intern-training/interns/raymond.json > /dev/null && echo "raymond.json OK"
-jq . frontend/public/intern-training/interns/xiung.json   > /dev/null && echo "xiung.json OK"
-```
-
-若 `jq` 報 parse error，先修再 push。
 
 ---
 
 ## Step 5：開 PR + CI watch
+
+> 議程、貢獻紀錄、技能樹都在私有 repo，不需要 PR。只有這次另外改了本 repo 的檔案才做這一步。
 
 ```bash
 gh pr create \
@@ -401,15 +400,12 @@ gh pr create \
   --body "$(cat <<'EOF'
 ## Summary
 
-- Update `frontend/public/intern-training/interns/raymond.json` — lastReview + history entries + skill bumps (if evidence)
-- Update `frontend/public/intern-training/interns/xiung.json` — lastReview + history entries + skill bumps (if evidence)
+- {這次另外改了本 repo 的什麼}
 
 > 議程與貢獻紀錄已放私有課程庫（本 repo 公開，PR 內文不寫議程內容）
 
 ## Test plan
 
-- [ ] `raymond.json` valid JSON — `jq . raymond.json` passes
-- [ ] `xiung.json` valid JSON — `jq . xiung.json` passes
 EOF
 )"
 ```
@@ -437,8 +433,8 @@ Issue #${ISSUE_NUM} / PR #{PR_NUM} 已開
 4 份文件：
 - kist-curriculum/meetings/${MEETING_DATE}-agenda.md（私有 L2，新增，已 push）
 - kist-curriculum/meetings/lingoleap-l3-docs/docs/meetings/team-contributions.md（私有 L2，${WEEK_LABEL} 週區段插入，已 push）
-- frontend/public/intern-training/interns/raymond.json（lastReview ${MEETING_DATE}）
-- frontend/public/intern-training/interns/xiung.json（lastReview ${MEETING_DATE}）
+- ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/raymond.json（lastReview ${MEETING_DATE}）
+- ~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/xiung.json（lastReview ${MEETING_DATE}）
 
 議程重點：{1 句總結本週最重要的議題}
 

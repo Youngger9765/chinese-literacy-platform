@@ -63,4 +63,4 @@
 
 ## 原始檔案
 
-`docs/research/強制回憶寫字教學法對國小三年級寫字困難學生之介入成效.pdf`
+`kist-curriculum（私有）/l3-docs-originals/research/pdf/強制回憶寫字教學法對國小三年級寫字困難學生之介入成效.pdf`

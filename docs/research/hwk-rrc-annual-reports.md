@@ -28,5 +28,5 @@
 
 ## 原始檔案
 
-- `docs/research/2022-rrc-report.pdf`（2022 年報）
-- `docs/research/2023-annual-report.pdf`（2023 年報）
+- `kist-curriculum（私有）/l3-docs-originals/research/pdf/2022-rrc-report.pdf`（2022 年報）
+- `kist-curriculum（私有）/l3-docs-originals/research/pdf/2023-annual-report.pdf`（2023 年報）
