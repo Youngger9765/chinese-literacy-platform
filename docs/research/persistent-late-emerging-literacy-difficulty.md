@@ -35,4 +35,4 @@
 
 ## 原始檔案
 
-`docs/research/cognitive-abilities-literacy-learning.pdf`
+`kist-curriculum（私有）/l3-docs-originals/research/pdf/cognitive-abilities-literacy-learning.pdf`

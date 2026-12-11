@@ -55,10 +55,9 @@ All scheduled jobs in the LingoLeap codebase. Last audited 2026-05-14.
 | `security-audit.yml` | Weekly Mon 09:00 UTC | Read-only (npm audit, pip audit) | No | N/A — no writes |
 | `cleanup.yml` | Weekly Sun 00:00 UTC | Deletes old AR images + Cloud Run revisions | No — only deletes infra artifacts, not user data | N/A — idempotent infra cleanup |
 | `preview-cleanup.yml` | Weekly Sun 00:00 UTC | Deletes orphan preview Cloud Run services + AR tags | No — preview services only | N/A — preview resources only |
-| `skill-tree-update.yml` | Daily 15:00 UTC | Commits to `staging` branch (analytics update) | No — analytics only, no user-facing side effects | N/A — staging-only by design |
 
 **Conclusion**: None of the four cron workflows require a `ENVIRONMENT=production` guard because:
-- Security audit and skill-tree update are read-only / analytics.
+- Security audit is read-only.
 - Cleanup workflows delete infra artifacts (images, Cloud Run revisions), not user data; they are safe to run regardless of environment and are already scoped to specific service names.
 
 ### 2.2 In-process background tasks (FastAPI BackgroundTasks)

@@ -24,21 +24,12 @@ Include in briefing under `## 實習生進度`:
 - Recent merges → "啟翔本週 merged N 個 PR"
 - 超過 7 天沒有新 PR → "⚠️ [name] 7 天沒有新 PR"
 
-## Step 2: Update Skill Tree JSON
+## Step 2: Update Skill Tree JSON（私有 repo）
 
-If interns have new merged PRs since `lastReview` in their JSON, spawn `skill-tree-reviewer` agent:
-
-```bash
-python3 scripts/skill-tree-updater.py --intern all --days 7
-```
-
-This updates:
-- `frontend/public/intern-training/interns/raymond.json`（靖杭，SOT — staging dashboard 從此讀）
-- `frontend/public/intern-training/interns/xiung.json`（啟翔）
-
-> ⚠️ `docs/intern-training/` 是舊版 mirror，**deprecated**。staging `https://lingoleap-frontend-staging-958347263320.asia-east1.run.app/intern-training/dashboard.html` 從 `frontend/public/intern-training/` 讀。寫錯 path = staging 看不到更新。
-
-If the script fails (e.g. no Vertex AI auth locally), manually review their recent PRs and update the JSON skill levels + history entries.
+⛔ 實習生評分不准放進本 repo：本 repo 公開，且 `frontend/public/` 會直接發佈到正式網站（2026-12-11 移出）。
+SOT 在私有 repo `kist-curriculum`，有新 merged PR 時先 `git -C ~/project/kist-curriculum pull --ff-only`，人工更新後在那邊 commit + push：
+- `~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/raymond.json`（靖杭）
+- `~/project/kist-curriculum/l3-docs-originals/intern-training/frontend/public/intern-training/interns/xiung.json`（啟翔）
 
 ## Step 3: Update Team Contributions
 
