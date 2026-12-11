@@ -15,4 +15,4 @@
 
 ## 原始檔案
 
-`docs/research/2022-paper-collection.pdf`
+`kist-curriculum（私有）/l3-docs-originals/research/pdf/2022-paper-collection.pdf`

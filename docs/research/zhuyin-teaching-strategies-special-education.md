@@ -41,4 +41,4 @@
 
 ## 原始檔案
 
-`docs/research/special-education-development-71.pdf`
+`kist-curriculum（私有）/l3-docs-originals/research/pdf/special-education-development-71.pdf`
