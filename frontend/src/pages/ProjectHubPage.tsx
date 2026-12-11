@@ -33,40 +33,16 @@ const importantLinks: LinkItem[] = [
     external: true,
     badge: 'Roadmap',
   },
-  {
-    title: '學生學習歷程儀表板',
-    description: '查看學生學習歷程與訓練儀表板。',
-    href: 'https://lingoleap-frontend-958347263320.asia-east1.run.app/intern-training/dashboard.html',
-    external: true,
-    badge: 'Dashboard',
-  },
 ];
 
 const weeklyHighlights: string[] = [
-  'ROADMAP v3.3、模組架構重整與實習生技能樹已更新完成。',
-  '啟翔的 #445 已 merge，#262 仍待改成 CustomEvent 做法。',
-  '靖杭的 #217 與 PR #314 都有進度，但仍卡在 review 與方向確認。',
+  'ROADMAP v3.3 與模組架構重整已更新完成。',
   '本週重點從大量開發切回「收斂、review、測試、決策」四件事。',
 ];
 
 const agendaItems: string[] = [
   '5 分鐘：確認上次 action items 是否完成。',
-  '10 分鐘：review 靖杭 PR #451、啟翔 PR #450 的阻塞點。',
-  '10 分鐘：決定下週 issue 分配，避免兩位學生卡在同一層級問題。',
-  '10 分鐘：確認學生貢獻追蹤方式與 dashboard 使用方式。',
   '5 分鐘：收斂本週技術風險與下週 demo / 測試安排。',
-];
-
-const studentContributions: string[] = [
-  '啟翔：本週已完成 #445 修復，顯示 bug fix 速度與精準度有提升。',
-  '啟翔：#262 已找到 root cause，下一步是把同步機制改成 CustomEvent。',
-  '靖杭：#217 已整理成可 review 的 PR，但需要先處理 rebase 與 hook 抽象重用。',
-  '靖杭：主動發現 SQLite / PostgreSQL 相容問題，代表對部署一致性開始有意識。',
-];
-
-const studentDashboardSummary: string[] = [
-  '可作為學生訓練進度、任務完成度與觀察紀錄的單一入口。',
-  '明天會議可直接打開 dashboard 對照實習生本週輸出與下週安排。',
 ];
 
 const SectionCard: React.FC<SectionCardProps> = ({
@@ -139,7 +115,7 @@ const ProjectHubPage: React.FC = () => {
             </p>
             <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">`/hub`</h2>
             <p className="mt-4 text-sm leading-7 text-slate-200 sm:text-base sm:leading-6">
-              這頁把週報、明天會議議程、學生貢獻重點、學生儀表板和核心文件集中在同一個入口。
+              這頁把週報、明天會議議程和核心文件集中在同一個入口。
               也保留 ` /docs ` 可直接打開同一頁，方便沿用原本記法。
             </p>
           </div>
@@ -163,7 +139,7 @@ const ProjectHubPage: React.FC = () => {
           <SectionCard
             eyebrow="Tomorrow"
             title="2026-03-20 會議議程"
-            description="明天開會可以直接照這五段走，時間控制在 40 分鐘內。"
+            description="明天開會可以直接照這幾段走。"
           >
             <ol className="space-y-3 text-sm leading-6 text-slate-700">
               {agendaItems.map((item, index) => (
@@ -178,56 +154,19 @@ const ProjectHubPage: React.FC = () => {
           </SectionCard>
         </div>
 
-        <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_1fr]">
+        <div className="mt-6">
           <SectionCard
-            eyebrow="Interns"
-            title="學生貢獻"
-            description="整理兩位學生本週可被明確觀察到的輸出與下一步。"
+            eyebrow="Resources"
+            title="重要文件連結"
+            description="把最常用的文件集中成一排，開會或同步時不用再找。"
           >
-            <ul className="space-y-3 text-sm leading-6 text-slate-700">
-              {studentContributions.map((item) => (
-                <li key={item} className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-                  {item}
-                </li>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {importantLinks.map((link) => (
+                <ResourceLinkCard key={link.title} {...link} />
               ))}
-            </ul>
-          </SectionCard>
-
-          <SectionCard
-            eyebrow="Dashboard"
-            title="學生儀表板"
-            description="把 dashboard 當成會議時的共同畫面，快速對齊進度與訓練狀態。"
-          >
-            <ul className="space-y-3 text-sm leading-6 text-slate-700">
-              {studentDashboardSummary.map((item) => (
-                <li key={item} className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3">
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4">
-              <ResourceLinkCard
-                title="打開學生學習歷程儀表板"
-                description="會直接前往既有 dashboard 頁面。"
-                href="https://lingoleap-frontend-958347263320.asia-east1.run.app/intern-training/dashboard.html"
-                external
-                badge="Live"
-              />
             </div>
           </SectionCard>
         </div>
-
-        <SectionCard
-          eyebrow="Resources"
-          title="重要文件連結"
-          description="把最常用的文件集中成一排，開會或同步時不用再找。"
-        >
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {importantLinks.map((link) => (
-              <ResourceLinkCard key={link.title} {...link} />
-            ))}
-          </div>
-        </SectionCard>
       </main>
     </div>
   );

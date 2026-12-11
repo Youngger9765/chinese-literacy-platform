@@ -33,4 +33,4 @@
 
 ## 原始檔案
 
-`docs/research/phonological-awareness-longitudinal-study.pdf`
+`kist-curriculum（私有）/l3-docs-originals/research/pdf/phonological-awareness-longitudinal-study.pdf`

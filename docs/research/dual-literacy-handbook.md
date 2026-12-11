@@ -97,4 +97,4 @@
 
 ## 原始檔案
 
-`docs/research/dual-literacy-handbook.pdf`
+`kist-curriculum（私有）/l3-docs-originals/research/pdf/dual-literacy-handbook.pdf`

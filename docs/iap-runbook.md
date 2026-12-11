@@ -33,8 +33,8 @@
 > `github-actions@` 服務帳號。查看：`gcloud beta iap web get-iam-policy
 > --resource-type=cloud-run --region=asia-east1 [--service=<svc>]`。
 >
-> ⚠️ 有 IAP 之後，staging 上只在 staging 才公開的頁面（`/presentation/*.html`、
-> `/intern-training/dashboard.html`）也要登入；正式環境同樣的頁面仍公開。
+> ⚠️ 有 IAP 之後，staging 上只在 staging 才公開的頁面（例如
+> `/presentation/*.html`）也要登入；正式環境同樣的頁面仍公開。
 > ⚠️ 自動化打 frontend 的通行證 `aud` 要寫 `<網址>/*` 才能打 `/` 以外的路徑，
 > 且主機名稱要跟實際請求的一致（hash 網址與 `-958347263320` 網址各要各的）。
 
