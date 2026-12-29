@@ -368,10 +368,13 @@ class TestAuthorizationFailures:
         assert thief.classrooms() == []
 
     def test_session_is_bound_to_the_school_it_was_opened_for(self):
-        pending = junyi_classroom_api.start_authorization(user_id=1, school_id=1)["pending"]
+        start = junyi_classroom_api.start_authorization(user_id=1, school_id=1)
+        state = parse_qs(urlsplit(start["authorization_url"]).query)["state"][0]
+        # Everything but the school is valid; http=None proves Junyi is never called.
         with pytest.raises(junyi_classroom_api.JunyiAuthorizationError):
             junyi_classroom_api.complete_authorization(
-                None, user_id=1, school_id=2, junyi_identity_id="x", pending=pending, code="c", state="s", iss="i"
+                None, user_id=1, school_id=2, junyi_identity_id="x",
+                pending=start["pending"], code="c", state=state, iss=ISSUER,
             )
 
     def test_pending_state_cannot_be_used_as_an_import_session(self, client):
