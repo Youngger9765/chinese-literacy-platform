@@ -156,6 +156,8 @@ keypoints.yml 的 `label_blanks` 經 `keypoints_table_sync.py` 轉成 `【 answe
 - 欄名自己是空格的表（L0120「超自然事件｜【　】｜鬼壓床」）：多畫一列表頭讓學生填，底下各列用 ①② 對回去，
   ⛔ 不要把欄名印在每一列前面，那就是答案
 - 原稿跨欄合併的列（`merged_note`）不掛任何欄名
+- 原稿印錯的字：教材檔照原稿不動，案主決定要改的寫進 `keypoints_to_structure.APPROVED_WORDING`
+  （目前一條：L0178「就可能開始」連印兩次，2026-12-29 決定只留一次）
 
 ### I-9: 批改（#4207）
 

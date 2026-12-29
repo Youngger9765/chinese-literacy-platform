@@ -75,6 +75,27 @@ _CONTINUES = "，。、；：）)」』"
 _SENTENCE_END = "。？！?!）)」』"
 
 
+# 原稿印錯、案主已決定線上改掉的字。教材檔忠實於原稿、不動它（它和 DOCX 綁了雜湊證明），
+# 所以改在這裡。⛔ 只收「案主看過、點頭」的，不是用來順手修句子的地方；
+# `test_approved_wording_still_applies` 會在某一條已經對不到教材檔時提醒刪掉它。
+APPROVED_WORDING: dict[str, str] = {
+    # L0178 體-L14〈在看不見成長的日子中〉：同一句連印兩次。案主 2026-12-29 決定只留一次（#4208）
+    "就可能開始，就可能開始": "就可能開始",
+}
+
+
+def _approved_wording(node: Any) -> Any:
+    if isinstance(node, str):
+        for printed, approved in APPROVED_WORDING.items():
+            node = node.replace(printed, approved)
+        return node
+    if isinstance(node, Mapping):
+        return {k: _approved_wording(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_approved_wording(v) for v in node]
+    return node
+
+
 # 組句途中先用佔位符代表「這裡是一組選項」，全部排好才換成記法 —— 直接寫進去的話，
 # 兩組長得一樣的選項（多／少、多／少）找第二組時會找到剛放好的第一組。
 _TOKEN = "\ue000[0-9]+\ue001"
@@ -986,6 +1007,7 @@ def keypoints_to_structure_table(keypoints: Any) -> Optional[list[list[str]]]:
     kp = keypoints.get("keypoints") if "keypoints" in keypoints else keypoints
     if not isinstance(kp, dict):
         return None
+    kp = _approved_wording(kp)
     rows_in = kp.get("rows")
     if not isinstance(rows_in, list) or not rows_in:
         return None

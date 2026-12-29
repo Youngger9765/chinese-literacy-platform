@@ -14,6 +14,7 @@ import os
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 
 import pytest
 import yaml
@@ -25,6 +26,7 @@ from app.services.ai_generation.story_structure import (  # noqa: E402
     _fuzzy_match_chinese,
     grade_story_structure,
 )
+from app.services.keypoints_to_structure import APPROVED_WORDING  # noqa: E402
 from app.services.lesson_loader import get_lesson_by_id, search_lessons  # noqa: E402
 from app.services.story_structure_qa_lib import is_choice_instruction  # noqa: E402
 from tests.test_live_quiz_engine import auth_header, client, setup_db, student1  # noqa: F401, E402
@@ -227,8 +229,20 @@ def test_worksheets_checked_against_the_original(tables):
     assert "就【　　　】，用成績證明自己。」" in boxer["stem_after"]
     assert boxer["blanks"][0]["options"] == ["正面迎擊", "沮喪逃避"]
 
-    # 原稿自己印了兩次。教材檔忠實於原稿，要不要改由教材方決定。
-    assert "就可能開始，就可能開始" in by_uid["L0178"][1]["sub_rows"][1]["value"]
+    # 原稿自己印了兩次，案主決定線上只留一次。教材檔仍忠實於原稿。
+    row = by_uid["L0178"][1]["sub_rows"][1]
+    assert "「就可能開始【　　　】自己」" in row["value"]
+    assert [b["options"] for b in row["blanks"]] == [["相信", "懷疑"]]
+
+
+def test_approved_wording_still_applies(tables):
+    """每一條核准的更正都要還對得到教材檔，而且畫面上不再出現印錯的字。"""
+    root = Path(__file__).resolve().parents[1] / "data" / "lessons"
+    source = "".join(p.read_text(encoding="utf-8") for p in root.glob("L*/v3/keypoints*.yml"))
+    shown = json.dumps([t["client"] for t in tables], ensure_ascii=False)
+    for printed in APPROVED_WORDING:
+        assert printed in source, f"教材檔已經沒有「{printed}」，這條更正可以刪了"
+        assert printed not in shown
 
 
 def test_worksheet_rows_point_at_the_row_they_came_from(tables):
