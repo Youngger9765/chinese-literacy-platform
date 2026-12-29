@@ -3,6 +3,7 @@
 ALLOWED_ORIGINS: comma-separated frontend origins (Production: lingoleap-frontend-*.run.app, lingoleap-dev.web.app)
 """
 import os
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -89,6 +90,20 @@ class Settings(BaseSettings):
     # the Cloud Run runtime's impersonation right (roles/iam.serviceAccountTokenCreator)
     # -- that is Junyi/infra's side, tracked in PRD SS6.
     junyi_bigquery_service_account: str = "lingoleap-junyi-bq@lingoleap-dev.iam.gserviceaccount.com"
+    # Where the Junyi import reads classes from (issue #4109).
+    # "bigquery" (default): the BigQuery path above, unchanged.
+    # "api": Junyi's classroom API, read with the teacher's own consent.
+    #   Turn on with JUNYI_CLASS_IMPORT_SOURCE=api; switch back by removing it.
+    #   Classes imported through either source are recognised by the other
+    #   (exception: see stored_class_id in services/junyi_classroom_api.py).
+    junyi_class_import_source: Literal["bigquery", "api"] = "bigquery"
+    # LingoLeap's OAuth client on Junyi. The id IS the URL of a public JSON file
+    # (Client ID Metadata Document) that Junyi fetches on every authorization:
+    # frontend/public/oauth/junyi-client.json. No registration, no secret.
+    junyi_oauth_client_id: str = "https://lingoleap-prod.web.app/oauth/junyi-client.json"
+    # Must be listed in that JSON file. Staging sets
+    # JUNYI_OAUTH_REDIRECT_URI=https://lingoleap-staging.web.app/junyi-import-callback
+    junyi_oauth_redirect_uri: str = "https://lingoleap-prod.web.app/junyi-import-callback"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

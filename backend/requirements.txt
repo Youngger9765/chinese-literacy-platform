@@ -31,6 +31,8 @@ alembic>=1.13
 google-cloud-storage>=2.14
 pyyaml>=6.0.3
 pyjwt>=2.8
+# Seals the Junyi import state (#4109). Was only here transitively, via google-auth.
+cryptography>=50.0.2
 google-auth>=2.28
 bcrypt>=5.0.0
 python-multipart>=0.0.9

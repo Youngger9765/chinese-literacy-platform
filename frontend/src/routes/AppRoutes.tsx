@@ -46,6 +46,8 @@ import JunyiSloLogoutPage from '../pages/JunyiSloLogoutPage';
 // Each lazy import becomes its own chunk that loads on demand.
 // ---------------------------------------------------------------------------
 
+const JunyiImportCallbackPage = lazy(() => import('../pages/teacher/JunyiImportCallbackPage'));
+
 // Admin page — loaded only for system_admin / org_admin roles
 const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'));
 
@@ -159,6 +161,19 @@ const AppRoutes: React.FC = () => (
       {/* Junyi SSO public start + callback routes (issue #1198) */}
       <Route path="/auth/junyi/start" element={<JunyiStartPage />} />
       <Route path="/junyi-callback" element={<JunyiCallbackPage />} />
+
+      {/* Junyi class import: return from Junyi's consent page (issue #4109).
+          The path is listed in public/oauth/junyi-client.json. */}
+      <Route
+        path="/junyi-import-callback"
+        element={
+          <ProtectedRoute>
+            <AppShell>
+              <JunyiImportCallbackPage />
+            </AppShell>
+          </ProtectedRoute>
+        }
+      />
 
       {/* Junyi Single Logout (SLO) endpoint — public, GET, no auth guard.
           Registered on Junyi as this RP's logout_url; clears our localStorage

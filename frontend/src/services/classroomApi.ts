@@ -703,7 +703,16 @@ export interface JunyiImportableClass {
 
 export interface JunyiImportClassesResult {
   linked: boolean;
+  /** #4109: the teacher must approve on Junyi first; `classes` is empty until then. */
+  authorization_required?: boolean;
   classes: JunyiImportableClass[];
+}
+
+/** #4109: what the backend returns once the teacher has approved on Junyi. */
+export interface JunyiAuthorizationResult {
+  classes: JunyiImportableClass[];
+  /** Sealed by the backend; null when there is no class left to import. */
+  import_session: string | null;
 }
 
 export interface JunyiImportResult {
@@ -727,13 +736,43 @@ export async function importJunyiClasses(
   token: string,
   schoolId: number,
   junyiClassIds: string[],
+  importSession?: string,
 ): Promise<JunyiImportResult> {
   const res = await fetch(`${API_BASE}/api/classrooms/junyi-import/import`, {
     method: 'POST',
     headers: authHeaders(token),
-    body: JSON.stringify({ school_id: schoolId, junyi_class_ids: junyiClassIds }),
+    body: JSON.stringify({
+      school_id: schoolId,
+      junyi_class_ids: junyiClassIds,
+      import_session: importSession,
+    }),
   });
   return handleResponse<JunyiImportResult>(res);
+}
+
+export async function startJunyiAuthorization(
+  token: string,
+  schoolId: number,
+): Promise<{ authorization_url: string; pending: string }> {
+  const res = await fetch(`${API_BASE}/api/classrooms/junyi-import/authorization`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ school_id: schoolId }),
+  });
+  return handleResponse(res);
+}
+
+export async function completeJunyiAuthorization(
+  token: string,
+  schoolId: number,
+  callback: { pending: string; code: string; state: string; iss: string },
+): Promise<JunyiAuthorizationResult> {
+  const res = await fetch(`${API_BASE}/api/classrooms/junyi-import/authorization/complete`, {
+    method: 'POST',
+    headers: authHeaders(token),
+    body: JSON.stringify({ school_id: schoolId, ...callback }),
+  });
+  return handleResponse<JunyiAuthorizationResult>(res);
 }
 
 // --- Export classroom report as CSV (#235) ---

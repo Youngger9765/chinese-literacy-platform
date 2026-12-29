@@ -23,6 +23,7 @@ from ..models.user import Role, StudentProfile, User, UserRole
 from .junyi_bigquery_client import (
     SYNTHETIC_STUDENT_EMAIL_DOMAIN,
     JunyiClassStudentImportRow,
+    JunyiClassSummaryRow,
     student_identity_id_from_user_id_key,
     teacher_user_id_key,
 )
@@ -66,7 +67,12 @@ def list_importable_classes(db: Session, teacher: User, school_id: int, bq_clien
 
     teacher_key = teacher_user_id_key(teacher.junyi_identity_id)
     summaries = bq_client.list_class_summaries_for_teacher(teacher_key)
+    return {"linked": True, "classes": describe_importable_classes(db, teacher, school_id, summaries)}
 
+
+def describe_importable_classes(
+    db: Session, teacher: User, school_id: int, summaries: list[JunyiClassSummaryRow]
+) -> list[dict]:
     classes = []
     for summary in summaries:
         existing = find_existing_imported_classroom(db, teacher.id, summary.junyi_class_id)
@@ -79,7 +85,7 @@ def list_importable_classes(db: Session, teacher: User, school_id: int, bq_clien
                 "already_imported": existing is not None and existing.school_id == school_id,
             }
         )
-    return {"linked": True, "classes": classes}
+    return classes
 
 
 def import_junyi_classes(
@@ -99,11 +105,22 @@ def import_junyi_classes(
     if teacher.junyi_identity_id is None:
         raise ValueError("Teacher is not linked to a Junyi identity")
 
-    from ..routes.classrooms.helpers import create_submissions_for_new_student, generate_join_code
-
     teacher_key = teacher_user_id_key(teacher.junyi_identity_id)
     # This call happening first is what guarantees PRD R7's 'nothing written on BQ error' -- do not move DB writes before this line.
     rows = bq_client.list_class_and_student_rows_for_import(teacher_key)
+    return write_import_rows(db, teacher, school_id, requested_class_ids, rows)
+
+
+def write_import_rows(
+    db: Session,
+    teacher: User,
+    school_id: int,
+    requested_class_ids: list[str],
+    rows: list[JunyiClassStudentImportRow],
+) -> dict:
+    """The write half of the import, shared by both sources (#4109)."""
+    from ..routes.classrooms.helpers import create_submissions_for_new_student, generate_join_code
+
     by_class: dict[str, list[JunyiClassStudentImportRow]] = {}
     for row in rows:
         by_class.setdefault(row.junyi_class_id, []).append(row)
