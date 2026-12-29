@@ -390,12 +390,41 @@ class JunyiImportableClass(BaseModel):
 
 class JunyiImportClassesResponse(BaseModel):
     linked: bool
+    # #4109: True when the classes can only be read after the teacher approves
+    # on Junyi; `classes` is empty until then.
+    authorization_required: bool = False
     classes: list[JunyiImportableClass]
 
 
 class JunyiImportRequest(BaseModel):
     school_id: int
     junyi_class_ids: list[str] = Field(..., min_length=1, max_length=50)
+    # #4109: from JunyiAuthorizationCompleteResponse; unused with BigQuery.
+    import_session: str | None = Field(None, max_length=8192)
+
+
+class JunyiAuthorizationStartRequest(BaseModel):
+    school_id: int
+
+
+class JunyiAuthorizationStartResponse(BaseModel):
+    authorization_url: str
+    # Sealed state: the browser stores it and sends it back unchanged.
+    pending: str
+
+
+class JunyiAuthorizationCompleteRequest(BaseModel):
+    school_id: int
+    pending: str = Field(..., max_length=8192)
+    code: str = Field(..., max_length=2048)
+    state: str = Field(..., max_length=512)
+    iss: str = Field(..., max_length=512)
+
+
+class JunyiAuthorizationCompleteResponse(BaseModel):
+    classes: list[JunyiImportableClass]
+    # None when there is no class left to import (none at all, or all imported).
+    import_session: str | None
 
 
 class JunyiImportResponse(BaseModel):

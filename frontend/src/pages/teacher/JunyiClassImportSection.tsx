@@ -11,43 +11,58 @@
  * 3. Teacher linked, classes returned -> checkboxes; already-imported ones are
  *    disabled + labelled "已匯入"; select + import shows the result stats;
  *    a T+1 freshness note is always shown.
+ *
+ * #4109: when the backend reads Junyi's classroom API instead of BigQuery, the
+ * list answers `authorization_required` and this shows a button that sends the
+ * teacher to Junyi. JunyiImportCallbackPage then renders this section again
+ * with `authorized`. That authorization is good for one import within 10
+ * minutes, so afterwards the button comes back.
  */
 import React, { useEffect, useState } from 'react';
 import {
   listJunyiImportableClasses,
   importJunyiClasses,
   ClassroomApiError,
+  JunyiAuthorizationResult,
   JunyiImportableClass,
   JunyiImportResult,
 } from '../../services/classroomApi';
+import { goToJunyiAuthorization } from './junyiImportAuthorization';
 
 interface JunyiClassImportSectionProps {
   token: string;
   schoolId: number;
   onImported: () => void;
+  /** Set once the teacher has approved on Junyi (#4109). */
+  authorized?: JunyiAuthorizationResult;
 }
 
 const JunyiClassImportSection: React.FC<JunyiClassImportSectionProps> = ({
   token,
   schoolId,
   onImported,
+  authorized,
 }) => {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!authorized);
   const [hidden, setHidden] = useState(false); // feature flag off (404)
-  const [linked, setLinked] = useState(false);
-  const [classes, setClasses] = useState<JunyiImportableClass[]>([]);
+  const [linked, setLinked] = useState(!!authorized);
+  const [needsAuthorization, setNeedsAuthorization] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+  const [classes, setClasses] = useState<JunyiImportableClass[]>(authorized?.classes ?? []);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<JunyiImportResult | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (authorized) return;
     let cancelled = false;
     (async () => {
       try {
         const res = await listJunyiImportableClasses(token, schoolId);
         if (cancelled) return;
         setLinked(res.linked);
+        setNeedsAuthorization(res.authorization_required ?? false);
         setClasses(res.classes);
       } catch (err) {
         if (cancelled) return;
@@ -64,7 +79,7 @@ const JunyiClassImportSection: React.FC<JunyiClassImportSectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [token, schoolId]);
+  }, [token, schoolId, authorized]);
 
   const toggle = (classId: string) => {
     setSelected((prev) => {
@@ -81,13 +96,32 @@ const JunyiClassImportSection: React.FC<JunyiClassImportSectionProps> = ({
     setImporting(true);
     setError('');
     try {
-      const res = await importJunyiClasses(token, schoolId, ids);
+      const res = authorized
+        ? await importJunyiClasses(token, schoolId, ids, authorized.import_session!)
+        : await importJunyiClasses(token, schoolId, ids);
       setResult(res);
+      if (authorized) setNeedsAuthorization(true); // revoked after the import
       onImported();
     } catch (err) {
       setError(err instanceof Error ? err.message : '匯入失敗');
+      // Junyi being down (503) keeps the authorization; retrying is enough.
+      // After any other answer the backend has already given it up.
+      if (authorized && err instanceof ClassroomApiError && [400, 409].includes(err.status)) {
+        setNeedsAuthorization(true);
+      }
     } finally {
       setImporting(false);
+    }
+  };
+
+  const handleAuthorize = async () => {
+    setRedirecting(true);
+    setError('');
+    try {
+      await goToJunyiAuthorization(token, schoolId);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '無法前往均一授權，請稍後再試');
+      setRedirecting(false);
     }
   };
 
@@ -105,19 +139,62 @@ const JunyiClassImportSection: React.FC<JunyiClassImportSectionProps> = ({
     );
   }
 
+  const errorBox = error && (
+    <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">
+      {error}
+    </div>
+  );
+  const resultBox = result && (
+    <div className="bg-green-50 border border-green-200 text-green-800 text-sm rounded-lg px-3 py-2">
+      新增 {result.added_students} 位、已存在略過 {result.skipped_existing_students} 位
+    </div>
+  );
+
+  if (needsAuthorization) {
+    return (
+      <div className="space-y-3">
+        {errorBox}
+        {resultBox}
+        <p className="text-sm text-gray-600">
+          {result
+            ? '匯入完成，這次的均一授權已經結束。要匯入其他班級，請再授權一次'
+            : '按下按鈕後會前往均一，請用你的均一帳號按「允許」，再回來選擇班級。授權只能讀取你建立的班級，10 分鐘內有效'}
+        </p>
+        <button
+          type="button"
+          onClick={handleAuthorize}
+          disabled={redirecting}
+          className="bg-[#11806F] hover:bg-[#0E7366] disabled:opacity-50 disabled:cursor-not-allowed text-white px-5 py-2 rounded-lg font-medium text-sm transition-colors"
+        >
+          {redirecting ? '前往均一中...' : '前往均一授權'}
+        </button>
+      </div>
+    );
+  }
+
+  if (authorized && authorized.import_session === null) {
+    return (
+      <p className="text-sm text-gray-600">
+        {classes.length === 0
+          ? '你在均一還沒有建立班級，所以沒有可以匯入的班級'
+          : '你在均一建立的班級都已經匯入了'}
+      </p>
+    );
+  }
+
   return (
     <div className="space-y-3">
-      {/* #3498: the import reads Junyi's daily backup, so it runs a day behind
-          Junyi -- for new students too, not only new classes. */}
-      <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-        資料來自均一的每日備份，通常比均一晚一天：今天才在均一建的班、或今天才加入班上的學生，明天才匯得進來
-      </p>
-
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2">
-          {error}
-        </div>
+      {authorized ? (
+        <p className="text-sm text-gray-600">請在 10 分鐘內選好班級並匯入，超過時間要重新授權</p>
+      ) : (
+        /* #3498: the import reads Junyi's daily backup, so it runs a day behind
+           Junyi -- for new students too, not only new classes. */
+        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          資料來自均一的每日備份，通常比均一晚一天：今天才在均一建的班、或今天才加入班上的學生，明天才匯得進來
+        </p>
       )}
+
+      {errorBox}
 
       <ul className="space-y-2">
         {classes.map((cls) => (
@@ -143,11 +220,7 @@ const JunyiClassImportSection: React.FC<JunyiClassImportSectionProps> = ({
         ))}
       </ul>
 
-      {result && (
-        <div className="bg-green-50 border border-green-200 text-green-800 text-sm rounded-lg px-3 py-2">
-          新增 {result.added_students} 位、已存在略過 {result.skipped_existing_students} 位
-        </div>
-      )}
+      {resultBox}
 
       <button
         type="button"

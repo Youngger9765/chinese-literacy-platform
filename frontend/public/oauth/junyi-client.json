@@ -1,0 +1,12 @@
+{
+  "client_id": "https://lingoleap-prod.web.app/oauth/junyi-client.json",
+  "client_name": "LingoLeap",
+  "client_uri": "https://lingoleap-prod.web.app",
+  "redirect_uris": [
+    "https://lingoleap-prod.web.app/junyi-import-callback",
+    "https://lingoleap-staging.web.app/junyi-import-callback"
+  ],
+  "grant_types": ["authorization_code"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none"
+}
