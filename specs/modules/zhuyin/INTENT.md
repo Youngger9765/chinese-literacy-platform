@@ -8,6 +8,9 @@ owns_code:
   - backend/app/services/zhuyin_readings.py
   - backend/app/services/lesson_zhuyin.py
   - backend/scripts/generate_lesson_zhuyin.py
+  # 互動聚光燈的文字不在逐課表裡（那一份只收課文與學習單）。這支沿用逐課表的選擇器，
+  # 再拿 179 份審過的逐課表當先例決定破音字，不另立讀音來源。
+  - backend/scripts/generate_interactive_spotlight_zhuyin.py
   - frontend/scripts/zhuyinAnswers.ts
   - frontend/src/context/ZhuyinContext.tsx
   - backend/app/services/he_conjunction.py
@@ -33,6 +36,7 @@ owns_data:
   # 以前每課的表把注音存 321,733 份副本（15 MB），會各自過期。
   - backend/data/zhuyin/font_slot_readings.json
   - backend/data/lessons/*/v*/zhuyin.json
+  - backend/data/spotlight_interactive/*.zhuyin.json
   - backend/data/zhuyin/lesson_corrections.json
   # #3247：字 → [首見年級, 出現在幾篇相異課文]。難字模式的 fallback 讀它。
   - backend/data/zhuyin/char_difficulty.json

@@ -132,6 +132,7 @@ interface ApiStoryDetail extends ApiStoryListItem {
   strategy_exercise: Record<string, any> | any[] | null;  // list for multi-exercise lessons (G7 圖文整合, #1390)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   spotlight_v2?: Record<string, any> | null;
+  interactive_spotlight?: Story['interactiveSpotlight'] | null;
   // Schema-driven step composition (#1374)
   step_sequence: string[] | null;
   // Plugin-pattern dispatch fields (#1404 / #1341)
@@ -311,6 +312,7 @@ function apiDetailToStory(detail: ApiStoryDetail): Story {
     videoLinks: detail.video_links ?? undefined,
     strategyExercise: detail.strategy_exercise ?? undefined,
     spotlightV2: detail.spotlight_v2 ?? undefined,
+    interactiveSpotlight: detail.interactive_spotlight ?? undefined,
     // Step order source of truth: an explicit YAML step_sequence wins; otherwise
     // derive the sequence from the printed worksheet's section order so the online
     // flow matches each lesson's actual 學習單 (5/1「學習步驟動態對應學習單」).

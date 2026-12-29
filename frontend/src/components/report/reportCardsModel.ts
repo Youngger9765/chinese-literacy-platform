@@ -363,8 +363,14 @@ const BUILDERS: Record<string, Builder> = {
     const graded = fb.filter((v) => v === true || v === false);
     if (!graded.length) return { summary: null, details: [] };
     const n = graded.filter((v) => v === true).length;
+    // 互動聚光燈：看了提示才完成的、提示用完要問老師的
+    const counts = isObj(data.counts) ? data.counts : {};
+    const guided = [
+      { label: '看提示完成', value: num(counts.hinted) },
+      { label: '要問老師', value: num(counts.ask) },
+    ].flatMap(({ label, value }) => (value === null ? [] : [{ label, value: `${value} 題` }]));
     const details: DetailBlock[] = [
-      { kind: 'stats', items: [{ label: firstMap ? '第一次就答對' : '選擇題答對', value: `${n} / ${graded.length} 題` }] },
+      { kind: 'stats', items: [{ label: firstMap ? '第一次就答對' : '選擇題答對', value: `${n} / ${graded.length} 題` }, ...guided] },
     ];
     // #4087：每一題的作答紀錄（題目、你第一次選的、正確答案、有沒有訂正）。
     const log = isObj(data.answerLog) ? data.answerLog : {};

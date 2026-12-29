@@ -1,5 +1,6 @@
 import type { TeacherWordSearchSource } from './components/reading-steps/wordSearchGrid';
 import type { Lesson } from './schema/lessonContent';
+import type { InteractiveSpotlight } from './components/interactive-spotlight/types';
 import type { ManifestSection } from './config/stepConfig';
 
 export enum AppView {
@@ -350,6 +351,8 @@ export interface Story {
   videoLinks?: { title: string; url: string }[];
   strategyExercise?: StrategyExercise | StrategyExerciseItem[];  // 閱讀策略練習 (#943); StrategyExerciseItem[] for G7 圖文整合 (#1390)
   spotlightV2?: SpotlightV2;  // Block-sequence 聚光燈 (#2205 dev7)
+  /** 產品端重新設計的互動聚光燈；有的話優先於上面兩種。沒有的課照舊。 */
+  interactiveSpotlight?: InteractiveSpotlight;
   /**
    * Typed lesson_content contract (閱讀聚光燈 EDD refactor, DARK — handoff §4-#2).
    * Populated from the story-detail API's `lesson_content` field via

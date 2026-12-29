@@ -96,6 +96,17 @@ const TeacherSessionReportPage: React.FC = () => {
     [story, report],
   );
 
+  // 一課有兩篇、各有一個聚光燈步驟時，作答各存在自己的 `spotlight#<代號>` 底下
+  const spotlightRecords = useMemo(
+    () =>
+      Object.entries(report?.step_progress?.step_data ?? {}).flatMap(([key, stepData]) =>
+        stepData && (key === 'spotlight' || key.startsWith('spotlight#'))
+          ? [{ key, stepData: stepData as Record<string, unknown>, story: storyForStep(story, key) }]
+          : [],
+      ),
+    [story, report],
+  );
+
   if (isLoading) return <PageLoader />;
 
   if (error) {
@@ -151,19 +162,20 @@ const TeacherSessionReportPage: React.FC = () => {
 
 
       {/* Issue #2083 — structured spotlight answers for teacher review */}
-      {report?.step_progress?.step_data?.['spotlight'] && (
-        <div className="mb-6">
+      {spotlightRecords.map(({ key, stepData, story: s }) => (
+        <div key={key} className="mb-6">
           <SpotlightStrategyRecord
-            stepData={report.step_progress.step_data['spotlight'] as Record<string, unknown>}
-            spotlight={story?.spotlightV2}
+            stepData={stepData}
+            spotlight={s?.spotlightV2}
+            interactive={s?.interactiveSpotlight}
             strategyExercise={
-              story?.strategyExercise && !Array.isArray(story.strategyExercise)
-                ? story.strategyExercise
+              s?.strategyExercise && !Array.isArray(s.strategyExercise)
+                ? s.strategyExercise
                 : null
             }
           />
         </div>
-      )}
+      ))}
 
       {/* Issue #3682 跟進 — session.vocab_result 從不被現行 VocabApplication.tsx
           寫入，真正的填空作答存在 step_progress.step_data['vocab-application']。

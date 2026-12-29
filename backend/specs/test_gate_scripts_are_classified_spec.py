@@ -54,6 +54,9 @@ NOT_WIRED = {
         "並把 gcs_mapping.json 的 gcs_uploaded 標記翻 true；需要 --source-root 指向一個 "
         "CI 裡不存在的本機目錄（原始 docx 從不進這個 PUBLIC repo），由人在有新學習單要 "
         "上傳時手動叫，不該接進 run-ci.sh。",
+    "build_interactive_spotlight.py":
+        "內容轉檔工具：需要 --src 指向產品端的課次資料（不在這個 repo）。"
+        "轉出來的資料由 test_interactive_spotlight_spec.py 守。",
     "build_lesson_registry.py": "建置期產 registry",
     "build_lesson_uid_registry.py": "建置期產 registry",
     "convert_docx_to_pdf.py": "DOCX→PDF 轉檔工具，派工單流程的前置，不是門",
