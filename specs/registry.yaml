@@ -227,6 +227,31 @@ modules:
   last_reviewed: 2026-06-02
   owner: young
   intent: specs/modules/input-sanitizer/INTENT.md
+- spec_id: learning.interactive_spotlight
+  module: interactive-spotlight
+  title: 互動聚光燈 — 產品端重新設計的閱讀聚光燈（168 課）
+  stability: active
+  canonical_source: backend/app/services/interactive_spotlight.py
+  owns_code:
+  - backend/app/services/interactive_spotlight.py
+  - scripts/build_interactive_spotlight.py
+  - scripts/interactive_spotlight/
+  - frontend/src/components/interactive-spotlight/
+  owns_data:
+  - backend/data/spotlight_interactive/*.json
+  - frontend/public/spotlight-interactive/
+  spec_tests:
+  - backend/specs/test_interactive_spotlight_spec.py
+  related_issues:
+  - 2205
+  - 4081
+  - 4087
+  - 4181
+  - 4186
+  source_meetings: []
+  last_reviewed: 2026-12-29
+  owner: young
+  intent: specs/modules/interactive_spotlight/INTENT.md
 - spec_id: learning.path.recommendation
   module: learning-path
   title: 個別化學習路徑推薦 — 推薦課文必須在課程目錄中存在
@@ -788,6 +813,7 @@ modules:
   - backend/app/services/zhuyin_readings.py
   - backend/app/services/lesson_zhuyin.py
   - backend/scripts/generate_lesson_zhuyin.py
+  - backend/scripts/generate_interactive_spotlight_zhuyin.py
   - frontend/scripts/zhuyinAnswers.ts
   - frontend/src/context/ZhuyinContext.tsx
   - backend/app/services/he_conjunction.py
@@ -807,6 +833,7 @@ modules:
   - backend/data/zhuyin/font_readings.json
   - backend/data/zhuyin/font_slot_readings.json
   - backend/data/lessons/*/v*/zhuyin.json
+  - backend/data/spotlight_interactive/*.zhuyin.json
   - backend/data/zhuyin/lesson_corrections.json
   - backend/data/zhuyin/char_difficulty.json
   - backend/data/zhuyin/polyphonic_fixes.json

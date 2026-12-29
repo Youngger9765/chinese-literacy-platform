@@ -24,6 +24,7 @@ from ..utils.slug import normalize_story_slug
 from ..services.ai_service import generate_story_structure, grade_story_structure
 from ..services.ai_usage_tracker import last_usage, log_ai_usage
 from ..services.story_structure_cell_parser import cell_to_structure_fields
+from ..services.interactive_spotlight import interactive_spotlight_zhuyin, with_interactive_spotlight
 from ..services.lesson_content_loader import get_lesson_content
 from ..services.lesson_layer_loaders import _to_asset_proxy_url
 from ..services.worksheet_registry import get_worksheet_availability
@@ -632,7 +633,7 @@ _MCQ_ANSWER_KEYS = (
 # 登入學生照舊拿得到（學生端本機批改）。每個 StoryDetail 欄位都必須歸進下面兩組之一，
 # 新增欄位沒歸類時 tests/test_anon_story_answers_4181.py 會紅，避免預設外洩。
 _ANON_WITHHELD_FIELDS = frozenset({
-    "fill_in_blank", "strategy_exercise", "spotlight_v2", "lesson_content",
+    "fill_in_blank", "strategy_exercise", "spotlight_v2", "interactive_spotlight", "lesson_content",
     "story_structure_table", "story_structure_rows",
     "vocab_review", "word_matching", "sentence_matching", "self_challenge",
     "keypoints_followup_questions", "writing_practice",
@@ -790,6 +791,8 @@ def get_story(story_id: str, token: str | None = Depends(oauth2_scheme)):
     key_reading = story.get("key_reading")
 
     logged_in = _has_valid_login(token)  # #3555
+    spotlight, repeat_rounds = with_interactive_spotlight(
+        story.get("lesson_uid"), story.get("repeat_rounds"))
     detail = StoryDetail(
         id=story["id"],
         lesson_number=story["lesson_number"],
@@ -824,6 +827,7 @@ def get_story(story_id: str, token: str | None = Depends(oauth2_scheme)):
         source_file=story["source_file"],
         strategy_exercise=story.get("strategy_exercise"),
         spotlight_v2=story.get("spotlight_v2"),
+        interactive_spotlight=spotlight,
         step_sequence=story.get("step_sequence"),
         # Plugin-pattern dispatch fields (#1404):
         reading_strategy_type=story.get("reading_strategy_type") or "general",
@@ -836,7 +840,7 @@ def get_story(story_id: str, token: str | None = Depends(oauth2_scheme)):
         #    後端算得再對也送不出去，而且不會有任何錯誤或紅燈。
         #    2026-08-25 實測：L0063 三輪的資料在 loader 裡都在，
         #    但 API 回應的 repeat_rounds 是空的，就是漏了這兩行。
-        repeat_rounds=story.get("repeat_rounds") if logged_in else _strip_round_mcq_answers(story.get("repeat_rounds")),  # #3555
+        repeat_rounds=repeat_rounds if logged_in else _strip_round_mcq_answers(repeat_rounds),  # #3555
         key_readings=story.get("key_readings"),
         worksheet_intro=story.get("worksheet_intro"),
         # Lesson intro (#1443) — docx 說明/導讀 or excel fallback
@@ -1144,7 +1148,9 @@ def get_lesson_zhuyin(lesson_uid: str, token: str | None = Depends(oauth2_scheme
     # 有錯字紀錄時前端仍然優先用錯字（#3224），這裡是 fallback。
     hard = lesson_hard_chars(lesson_uid)
     texts = raw["texts"]
-    if not _has_valid_login(token):  # #4181：匿名不送習題與答案的注音段落
+    if _has_valid_login(token):
+        texts = texts + interactive_spotlight_zhuyin(lesson_uid)
+    else:  # #4181：匿名不送習題與答案的注音段落
         texts = [t for t in texts if _anon_zhuyin_section_ok(t["section"])]
     return {
         "lesson_uid": raw["lesson_uid"],

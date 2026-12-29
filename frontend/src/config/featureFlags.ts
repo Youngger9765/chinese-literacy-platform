@@ -45,6 +45,16 @@ export const LESSON_RENDERER_V1: boolean =
       ? _rawLesson === 'true'
       : true; // default ON (go-live); localStorage / VITE_LESSON_RENDERER_V1 override
 
+// INTERACTIVE_SPOTLIGHT: 產品端重新設計的互動聚光燈（168 課）。預設開。
+// 要整個退回舊版：build 時 VITE_INTERACTIVE_SPOTLIGHT=false；
+// 只想在自己的瀏覽器比對新舊：localStorage "flag_INTERACTIVE_SPOTLIGHT" = "true" | "false"。
+const _rawSpot = import.meta.env.VITE_INTERACTIVE_SPOTLIGHT as string | undefined;
+const _lsSpot =
+  typeof window !== 'undefined'
+    ? window.localStorage?.getItem('flag_INTERACTIVE_SPOTLIGHT')
+    : null;
+export const INTERACTIVE_SPOTLIGHT: boolean = (_lsSpot ?? _rawSpot) !== 'false';
+
 // FILLBLANK_OPTION_MODE: how answer options are presented (#7 教授「選項呈現兩案」).
 //   'all'      → show every bank word; used ones grey out (current default)
 //   'random4'  → show 4 options per question (correct + 3 random decoys) = 案 (a) 降難度

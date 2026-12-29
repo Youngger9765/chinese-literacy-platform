@@ -13,11 +13,15 @@ import {
   isInteractiveBlock,
   segmentBlocks,
 } from '../../../components/reading-spotlight/spotlightBlockLogic';
+import { countStates, isGraded } from '../../../components/interactive-spotlight/engine';
+import { answerText, RENDERER as INTERACTIVE_RENDERER, restore, titledItems } from '../../../components/interactive-spotlight/progress';
+import type { InteractiveSpotlight, ItemState } from '../../../components/interactive-spotlight/types';
 import { ReportSectionAccordion } from './ReportSectionAccordion';
 
 interface SpotlightStrategyRecordProps {
   stepData: Record<string, unknown>;
   spotlight?: SpotlightV2 | null;
+  interactive?: InteractiveSpotlight | null;
   strategyExercise?: StrategyExerciseType | null;
 }
 
@@ -178,7 +182,52 @@ function renderGuidedStepsItems(
   }).filter(Boolean) as React.ReactNode[];
 }
 
+const STATUS: [(s: ItemState) => boolean, string, string][] = [
+  [(s) => s.st === 'solo', '⭐ 自己完成', 'text-green-700'],
+  [(s) => s.st === 'hinted', '💡 看提示完成', 'text-purple-700'],
+  [(s) => !!s.ask, '🙋 要問老師', 'text-red-600'],
+  [() => true, '還在作答', 'text-gray-500'],
+];
+
+/** 互動聚光燈：每一題寫了什麼、是自己完成還是看提示、卡在哪裡 */
+function renderInteractiveItems(doc: InteractiveSpotlight, stepData: Record<string, unknown>): React.ReactNode[] {
+  const { items } = restore(doc, stepData);
+  return titledItems(doc).flatMap(({ item, title }, i) => {
+    const s = items[item.key];
+    if (!s || s.chk === undefined) return [];
+    const [, label, color] = STATUS.find(([test]) => test(s))!;
+    const first = answerText(item, s.first);
+    const latest = answerText(item, s.st ? s.a : s.chk);
+    const followups = 'followups' in item ? item.followups ?? [] : [];
+    return [
+      <div key={item.key} className="rounded-xl border border-gray-200 p-3 space-y-1">
+        <div className="flex items-start justify-between gap-2">
+          <p className="text-sm font-medium text-gray-800">
+            {i + 1}. {title}
+          </p>
+          <span className={`shrink-0 text-xs font-medium ${color}`}>{isGraded(item) ? label : '✍️ 開放題'}</span>
+        </div>
+        {first !== latest && <p className="text-sm text-gray-500 whitespace-pre-wrap">第一次：{first}</p>}
+        <p className="text-sm text-gray-700 whitespace-pre-wrap">
+          {first !== latest && '最後一次：'}
+          {latest}
+        </p>
+        {(s.fu ?? []).map((reply, k) => (
+          <p key={k} className="text-sm text-gray-700 whitespace-pre-wrap">
+            <span className="text-gray-500">追問：{followups[k]}</span>
+            <br />
+            {reply}
+          </p>
+        ))}
+      </div>,
+    ];
+  });
+}
+
 function hasRenderableAnswers(stepData: Record<string, unknown>): boolean {
+  if (stepData.renderer === INTERACTIVE_RENDERER) {
+    return Object.keys((stepData.items as object | undefined) ?? {}).length > 0;
+  }
   if (stepData.renderer === 'spotlight_v2') {
     const blockState = stepData.blockState as Record<string, unknown> | undefined;
     return !!blockState && Object.keys(blockState).length > 0;
@@ -193,6 +242,7 @@ function hasRenderableAnswers(stepData: Record<string, unknown>): boolean {
 export const SpotlightStrategyRecord: React.FC<SpotlightStrategyRecordProps> = ({
   stepData,
   spotlight,
+  interactive,
   strategyExercise,
 }) => {
   if (!hasRenderableAnswers(stepData)) {
@@ -207,7 +257,9 @@ export const SpotlightStrategyRecord: React.FC<SpotlightStrategyRecordProps> = (
 
   let items: React.ReactNode[] = [];
 
-  if (stepData.renderer === 'spotlight_v2' && spotlight?.blocks?.length) {
+  if (stepData.renderer === INTERACTIVE_RENDERER) {
+    if (interactive) items = renderInteractiveItems(interactive, stepData);
+  } else if (stepData.renderer === 'spotlight_v2' && spotlight?.blocks?.length) {
     items = renderSpotlightV2Items(
       spotlight.blocks,
       (stepData.blockState as Record<string, unknown>) ?? {},
@@ -226,11 +278,20 @@ export const SpotlightStrategyRecord: React.FC<SpotlightStrategyRecordProps> = (
   if (items.length === 0) return null;
 
   const done = stepData.allDone === true || stepData.completed === true;
+  const counts =
+    interactive && stepData.renderer === INTERACTIVE_RENDERER
+      ? countStates(interactive, restore(interactive, stepData).items)
+      : null;
 
   return (
     <ReportSectionAccordion title="閱讀聚光燈">
       {done && (
         <p className="text-xs text-green-700 font-medium">學生已完成聚光燈練習</p>
+      )}
+      {counts && (
+        <p className="text-xs text-gray-600">
+          共 {counts.total} 題：⭐ 自己完成 {counts.solo}　💡 看提示完成 {counts.hinted}　🙋 要問老師 {counts.ask}
+        </p>
       )}
       <div className="space-y-3">{items}</div>
     </ReportSectionAccordion>

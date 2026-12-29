@@ -107,6 +107,9 @@ class StoryDetail(StoryListItem):
     strategy_exercise: Optional[Union[dict, list]] = None  # 閱讀策略練習 (#943); list for multi-exercise lessons (G7 圖文整合)
     # Block-sequence spotlight v2 (#2205): guide/passage/single blocks in order
     spotlight_v2: Optional[dict] = None
+    # 產品端重新設計的互動聚光燈（168 課）；有的話前端優先用它，沒有就用上面的舊版。
+    # 內容見 app/services/interactive_spotlight.py。
+    interactive_spotlight: Optional[dict] = None
     # Schema-driven step composition (#1374): per-lesson step order from YAML.
     # None means frontend uses DEFAULT_STEP_SEQUENCE fallback.
     step_sequence: Optional[list[str]] = None

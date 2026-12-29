@@ -38,6 +38,9 @@ owner: young
 
 # spotlight_v2 — 聚光燈 block 序列契約
 
+> ⚠️ 168 課已改用**互動聚光燈**（`specs/modules/interactive_spotlight/INTENT.md`）。
+> 這一份管的內容仍然是其餘四課、以及開關關掉時學生看到的畫面。
+
 > 通用 L-layer 框架：`docs/qa/layer-verification-framework.md`
 > 量化指標：`docs/issue-2205-eval-standard.md` §2
 > 機器契約：`backend/specs/test_spotlight_v2_spec.py`

@@ -1,19 +1,22 @@
 /**
  * SpotlightPage — Step: 閱讀聚光燈 (reading-strategy, dbStep 16)
  *
+ * 互動聚光燈（產品端重新設計，168 課）：story.interactiveSpotlight 有就用它。
  * v2 (#2205): BlockSequenceRenderer when spotlightV2.blocks present (dev7).
  * Legacy: StrategyExercise / GraphicTextIntegrationExercise via ComprehensionLayout.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ComprehensionLayout from '../../components/reading-steps/ComprehensionLayout';
 import StrategyExercise from '../../components/reading-steps/StrategyExercise';
 import GraphicTextIntegrationExercise from '../../components/reading-steps/GraphicTextIntegrationExercise';
 import BlockSequenceRenderer from '../../components/reading-spotlight/BlockSequenceRenderer';
+import InteractiveSpotlight from '../../components/interactive-spotlight/InteractiveSpotlight';
+import { RENDERER as INTERACTIVE_RENDERER } from '../../components/interactive-spotlight/progress';
 import OmoPaperResultBanner from '../../components/reading-steps/OmoPaperResultBanner';
 import { useLearningContext } from '../../layouts/LearningLayout';
-import type { StrategyExercise as StrategyExerciseType, StrategyExerciseItem } from '../../types';
-import { LESSON_RENDERER_V1 } from '../../config/featureFlags';
+import type { Story, StrategyExercise as StrategyExerciseType, StrategyExerciseItem } from '../../types';
+import { INTERACTIVE_SPOTLIGHT, LESSON_RENDERER_V1 } from '../../config/featureFlags';
 import LessonRenderer from '../../components/lesson-content/LessonRenderer';
 import { storyToLesson } from '../../components/lesson-content/lessonContentAdapter';
 import NextStepFooter from '../../components/learning/NextStepFooter';
@@ -52,7 +55,7 @@ const rowsOf = (state: Record<string, unknown>, verdicts: Record<string, unknown
 };
 
 
-const SpotlightPage: React.FC = () => {
+const SpotlightStep: React.FC<{ interactive: Story['interactiveSpotlight'] }> = ({ interactive }) => {
   const navigate = useNavigate();
   const {
     selectedStory,
@@ -62,9 +65,15 @@ const SpotlightPage: React.FC = () => {
     stepProgressData,
   } = useLearningContext();
 
-  const savedStrategyData = stepProgressData.step_data?.['spotlight'] as Record<string, unknown> | undefined;
+  const storedData = stepProgressData.step_data?.['spotlight'] as Record<string, unknown> | undefined;
+  // 新舊兩版的題目不一樣：另一版留下的作答與對錯不能拿來還原，也不能混進這一版的成績。
+  // 歷次作答照舊接下去；已經完成過的學生不會被退回未完成（下面的 strategyDone）。
+  const savedStrategyData = useMemo(() => {
+    if (!storedData || (storedData.renderer === INTERACTIVE_RENDERER) === !!interactive) return storedData;
+    return { attempts: storedData.attempts };
+  }, [storedData, interactive]);
 
-  const [strategyDone, setStrategyDone] = useState(() => !!(savedStrategyData?.allDone));
+  const [strategyDone, setStrategyDone] = useState(() => !!(storedData?.allDone || storedData?.strategyDone));
 
   const handleProgressChange = useCallback(
     (stepData: Record<string, unknown>, immediate = false) => {
@@ -184,6 +193,8 @@ const SpotlightPage: React.FC = () => {
     handleFinishReadingStrategy();
   }, [flushCorrection, handleFinishReadingStrategy, handleProgressChange, strategyDone]);
 
+  const vocabulary = useMemo(() => selectedStory?.vocabulary?.map((v) => v.word) ?? [], [selectedStory?.vocabulary]);
+
   if (!selectedStory) return null;
 
   const spotlightV2 = selectedStory.spotlightV2;
@@ -204,6 +215,24 @@ const SpotlightPage: React.FC = () => {
       disabledHint="完成閱讀聚光燈後才能繼續"
     />
   );
+
+  if (interactive) {
+    return (
+      <div className="flex flex-col flex-1 min-h-0 overflow-y-auto px-4 pb-6">
+        <OmoPaperResultBanner stepId="spotlight" />
+        <div className="pt-6">
+          <InteractiveSpotlight
+            spotlight={interactive}
+            vocabulary={vocabulary}
+            initialState={savedStrategyData}
+            onChange={handleAnswerChange}
+            onComplete={handleStrategyComplete}
+          />
+        </div>
+        {nextButton}
+      </div>
+    );
+  }
 
   // Phase-2 unified renderer (flag-guarded, default OFF). Placed BEFORE every legacy
   // render branch below; engages only when the adapter yields a valid zod Lesson, else
@@ -313,6 +342,14 @@ const SpotlightPage: React.FC = () => {
       {!hasStrategy && <NextStepFooter onNext={handleNext} label="跳過，下一關" />}
     </ComprehensionLayout>
   );
+};
+
+const SpotlightPage: React.FC = () => {
+  const { selectedStory } = useLearningContext();
+  const doc = selectedStory?.interactiveSpotlight;
+  const interactive = doc && INTERACTIVE_SPOTLIGHT ? doc : undefined;
+  // 課文還沒載到時會先畫舊版那一支（什麼都沒有）；載到之後換一支，裡面的紀錄要從頭讀
+  return <SpotlightStep key={interactive ? 'interactive' : 'classic'} interactive={interactive} />;
 };
 
 export default SpotlightPage;

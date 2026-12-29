@@ -49,7 +49,7 @@ def test_anonymous_still_gets_what_the_guest_reader_needs(client):
     assert "step_sequence" in body and "manifest_sections" in body
 
 
-@pytest.mark.parametrize("field", ["fill_in_blank", "spotlight_v2"])
+@pytest.mark.parametrize("field", ["fill_in_blank", "spotlight_v2", "interactive_spotlight"])
 def test_logged_in_student_still_gets_exercise_modules(client, student1, field):
     """正向對照：登入學生拿得到（學生端本機批改要用）。"""
     body = client.get("/api/stories/20016", headers=auth_header(student1["token"])).json()
