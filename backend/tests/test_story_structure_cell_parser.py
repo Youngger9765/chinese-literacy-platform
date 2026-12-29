@@ -46,15 +46,19 @@ def test_value_fill_blank():
     assert row.get("hint") == "哺乳室"
 
 
-def test_paren_fill_blank_g8_l14_style():
-    row = cell_to_structure_fields(
-        "❶ 問題",
-        "蝴蝶蘭盛開在（ 3-4 ）月；市場需求卻在（1-2）月",
-    )
+def test_text_in_round_brackets_is_a_printed_note_not_a_blank():
+    """`（有字）` 是老師印的說明，不是空格；只有空的 `（　）` 才是（#4205）。
+
+    以前兩種都當空格，那是第一版抽取器的記法。現行教材 659 個有字的圓括號沒有一個
+    是空格，照轉的結果是畫面上沒有輸入框、計數卻算進去 → 學生永遠交不出去。
+    """
+    row = cell_to_structure_fields("起因（第一段）", "代表隊（備戰東京奧運）加強訓練")
+    assert row["interactive_type"] == "display"
+    assert row["value"] == "代表隊（備戰東京奧運）加強訓練"
+
+    row = cell_to_structure_fields("起因（第一段）", "代表隊（備戰東京奧運）加強（　）")
     assert row["interactive_type"] == "fill_blank"
-    assert row.get("hint") == "3-4"
-    assert "blank_hints" in row
-    assert row["blank_hints"][1] == "1-2"
+    assert len(row["blank_hints"]) == 1
 
 
 def test_checkbox_circled_options():

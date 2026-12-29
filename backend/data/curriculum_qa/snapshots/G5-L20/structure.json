@@ -44,7 +44,8 @@
             "提供治療藥物"
           ],
           "select_mode": "multi",
-          "value": "常見方式：【 複選 】\n①精密的手術 ②搞笑表演 ③變魔術 ④提供治療藥物"
+          "stem": "常見方式：(複選)",
+          "value": "常見方式：(複選)\n①精密的手術 ②搞笑表演 ③變魔術 ④提供治療藥物"
         }
       ],
       "value": ""
@@ -64,9 +65,10 @@
           "value": "了解醫院的規範和病人的需求。"
         },
         {
+          "blank_in_label": true,
           "interactive_type": "fill_blank",
           "label": "【　　　】學",
-          "value": "應對病人和家屬的負面情緒。【　　　】"
+          "value": "應對病人和家屬的負面情緒。"
         }
       ],
       "value": ""
@@ -82,11 +84,13 @@
     {
       "kind": "pair",
       "label": "起源",
+      "row_index": 1,
       "value": "1980年代，美國醫生亞當斯認為病人不只需要藥物和手術，也需要歡樂來幫助康復。"
     },
     {
       "kind": "pair",
       "label": "主要服務對象",
+      "row_index": 2,
       "value": "面臨【　　　】、手術或治療的孩子。"
     },
     {
@@ -97,6 +101,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "主要工作內容"
     },
     {
@@ -111,15 +116,17 @@
         },
         {
           "label": "【　　　】學",
-          "value": "應對病人和家屬的負面情緒。【　　　】"
+          "value": "應對病人和家屬的負面情緒。"
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "所需專業"
     },
     {
       "kind": "pair",
       "label": "貢獻",
+      "row_index": 5,
       "value": "讓病房多了笑聲，幫助病童降低【　　　】，也舒緩了壓力鍋下家長緊繃的心情。"
     }
   ]

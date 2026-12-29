@@ -1,10 +1,10 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 5,
-    "inline_choice_count": 0,
+    "fill_blank_count": 2,
+    "inline_choice_count": 3,
     "layout": "worksheet_table",
-    "mode": "fill_blank",
+    "mode": "mixed",
     "primary_labels": [
       "內容",
       "內容",
@@ -30,7 +30,24 @@
           "value": "1-4"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "認同",
+                "質疑"
+              ]
+            },
+            {
+              "options": [
+                "稱讚",
+                "嫌棄"
+              ]
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.阿哲失誤的影片被大量轉傳，留言出現許多批評和嘲笑，讓他懷疑自己【　　　】\n2.分享喜歡的相片，而被同學【　　　】\n3.分享完成的拼圖，而被同學【　　　】"
         }
@@ -47,7 +64,27 @@
           "value": "5"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": [
+                "正常",
+                "丟臉"
+              ]
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "聽到評價會受影響，是很【　　　】的事。但不一定要立刻相信，可以問自己：\n❶對方說的是【　　　】，還是【　　　】？\n❷他掌握的是事情的【　　　】，還是只是片段？\n❸這個評價能不能幫助我【　　　】？"
         }
@@ -98,7 +135,18 @@
           "value": "9"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": [
+                "內心脆弱",
+                "認真投入"
+              ]
+            },
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.因別人評價而受傷是因為【　　　】\n2.對別人的評價不用【　　　】，只要把能幫助自己的部分留下來。"
         }
@@ -116,10 +164,11 @@
         },
         {
           "label": "內容",
-          "value": "1.阿哲失誤的影片被大量轉傳，留言出現許多批評和嘲笑，讓他懷疑自己【　　　】\n2.分享喜歡的相片，而被同學（）\n3.分享完成的拼圖，而被同學（）"
+          "value": "1.阿哲失誤的影片被大量轉傳，留言出現許多批評和嘲笑，讓他懷疑自己【　　　】\n2.分享喜歡的相片，而被同學【　　　】\n3.分享完成的拼圖，而被同學【　　　】"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "提出問題"
     },
     {
@@ -130,10 +179,11 @@
         },
         {
           "label": "內容",
-          "value": "聽到評價會受影響，是很（）的事。但不一定要立刻相信，可以問自己：\n❶對方說的是【　　　】，還是【　　　】？\n❷他掌握的是事情的【　　　】，還是只是片段？\n❸這個評價能不能幫助我【　　　】？"
+          "value": "聽到評價會受影響，是很【　　　】的事。但不一定要立刻相信，可以問自己：\n❶對方說的是【　　　】，還是【　　　】？\n❷他掌握的是事情的【　　　】，還是只是片段？\n❸這個評價能不能幫助我【　　　】？"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "提出方法"
     },
     {
@@ -148,6 +198,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "舉例說明"
     },
     {
@@ -162,6 +213,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "分類處理"
     },
     {
@@ -172,10 +224,11 @@
         },
         {
           "label": "內容",
-          "value": "1.因別人評價而受傷是因為（）\n2.對別人的評價不用【　　　】，只要把能幫助自己的部分留下來。"
+          "value": "1.因別人評價而受傷是因為【　　　】\n2.對別人的評價不用【　　　】，只要把能幫助自己的部分留下來。"
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "總結觀點"
     }
   ]

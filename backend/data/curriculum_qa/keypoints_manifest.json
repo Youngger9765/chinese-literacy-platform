@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-09-21T06:42:22.151804+00:00",
+  "generated_at": "2026-12-29T08:53:34.513728+00:00",
   "generated_by": "scripts/build_keypoints_qa_manifest.py",
   "source": "served corpus — backend/data/lessons/<uid>/<version>/keypoints.yml (#2749)",
   "smoke_only": false,
@@ -142,7 +142,7 @@
         "layout": "worksheet_table",
         "fill_blank_count": 2,
         "checkbox_count": 3,
-        "row_count": 7
+        "row_count": 8
       },
       "gates": {
         "L3": {
@@ -198,7 +198,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 5,
+        "fill_blank_count": 4,
         "checkbox_count": 0,
         "row_count": 6
       },
@@ -402,7 +402,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 4,
-        "checkbox_count": 1,
+        "checkbox_count": 2,
         "row_count": 3
       },
       "gates": {
@@ -430,8 +430,8 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 3,
-        "checkbox_count": 0,
+        "fill_blank_count": 2,
+        "checkbox_count": 1,
         "row_count": 4
       },
       "gates": {
@@ -487,7 +487,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 5,
-        "checkbox_count": 1,
+        "checkbox_count": 2,
         "row_count": 6
       },
       "gates": {
@@ -515,9 +515,9 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 2,
+        "fill_blank_count": 3,
         "checkbox_count": 0,
-        "row_count": 3
+        "row_count": 4
       },
       "gates": {
         "L3": {
@@ -546,7 +546,7 @@
         "layout": "worksheet_table",
         "fill_blank_count": 3,
         "checkbox_count": 1,
-        "row_count": 5
+        "row_count": 6
       },
       "gates": {
         "L3": {
@@ -574,7 +574,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 4,
-        "checkbox_count": 2,
+        "checkbox_count": 0,
         "row_count": 6
       },
       "gates": {
@@ -632,7 +632,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 5,
-        "checkbox_count": 1,
+        "checkbox_count": 0,
         "row_count": 6
       },
       "gates": {
@@ -658,10 +658,10 @@
       "title": "比運氣更重要的事：《長腿叔叔》的啟發",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 5,
-        "checkbox_count": 0,
+        "fill_blank_count": 4,
+        "checkbox_count": 1,
         "row_count": 5
       },
       "gates": {
@@ -690,7 +690,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 3,
-        "checkbox_count": 1,
+        "checkbox_count": 0,
         "row_count": 5
       },
       "gates": {
@@ -748,7 +748,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 5,
-        "checkbox_count": 8,
+        "checkbox_count": 4,
         "row_count": 7
       },
       "gates": {
@@ -863,9 +863,9 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
+        "fill_blank_count": 5,
         "checkbox_count": 0,
-        "row_count": 3
+        "row_count": 4
       },
       "gates": {
         "L3": {
@@ -892,8 +892,8 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 3,
-        "checkbox_count": 3,
+        "fill_blank_count": 2,
+        "checkbox_count": 4,
         "row_count": 3
       },
       "gates": {
@@ -980,7 +980,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 3,
-        "checkbox_count": 1,
+        "checkbox_count": 0,
         "row_count": 5
       },
       "gates": {
@@ -1147,10 +1147,10 @@
       "title": "我的電競夢：從熬夜打遊戲到拿下全國冠軍",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "mixed",
+        "mode": "checkbox",
         "layout": "worksheet_table",
-        "fill_blank_count": 3,
-        "checkbox_count": 3,
+        "fill_blank_count": 0,
+        "checkbox_count": 6,
         "row_count": 5
       },
       "gates": {
@@ -1263,9 +1263,9 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 9,
+        "fill_blank_count": 10,
         "checkbox_count": 0,
-        "row_count": 4
+        "row_count": 6
       },
       "gates": {
         "L3": {
@@ -1553,7 +1553,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 7,
+        "fill_blank_count": 6,
         "checkbox_count": 0,
         "row_count": 5
       },
@@ -1699,7 +1699,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 3,
-        "checkbox_count": 0,
+        "checkbox_count": 2,
         "row_count": 7
       },
       "gates": {
@@ -1752,10 +1752,10 @@
       "title": "運動傷害，怎麼辦？",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
-        "checkbox_count": 0,
+        "fill_blank_count": 3,
+        "checkbox_count": 1,
         "row_count": 3
       },
       "gates": {
@@ -1920,7 +1920,7 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 13,
+        "fill_blank_count": 6,
         "checkbox_count": 4,
         "row_count": 7
       },
@@ -1976,10 +1976,10 @@
       "title": "給神明發會診單",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 7,
-        "checkbox_count": 0,
+        "fill_blank_count": 6,
+        "checkbox_count": 1,
         "row_count": 5
       },
       "gates": {
@@ -2181,8 +2181,8 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 9,
-        "checkbox_count": 6,
+        "fill_blank_count": 6,
+        "checkbox_count": 4,
         "row_count": 10
       },
       "gates": {
@@ -2325,7 +2325,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 4,
-        "checkbox_count": 1,
+        "checkbox_count": 0,
         "row_count": 5
       },
       "gates": {
@@ -2412,7 +2412,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 5,
-        "checkbox_count": 1,
+        "checkbox_count": 0,
         "row_count": 9
       },
       "gates": {
@@ -2846,7 +2846,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 6,
+        "fill_blank_count": 5,
         "checkbox_count": 0,
         "row_count": 7
       },
@@ -2934,7 +2934,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 3,
-        "checkbox_count": 1,
+        "checkbox_count": 4,
         "row_count": 7
       },
       "gates": {
@@ -2964,7 +2964,7 @@
         "layout": "worksheet_table",
         "fill_blank_count": 6,
         "checkbox_count": 0,
-        "row_count": 7
+        "row_count": 4
       },
       "gates": {
         "L3": {
@@ -2991,7 +2991,7 @@
         "layout": "worksheet_table",
         "fill_blank_count": 9,
         "checkbox_count": 4,
-        "row_count": 15
+        "row_count": 5
       },
       "gates": {
         "L3": {
@@ -3041,10 +3041,10 @@
       "title": "＃MeToo運動與我們的權利",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 3,
-        "checkbox_count": 0,
+        "fill_blank_count": 2,
+        "checkbox_count": 1,
         "row_count": 4
       },
       "gates": {
@@ -3070,7 +3070,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 7,
+        "fill_blank_count": 5,
         "checkbox_count": 0,
         "row_count": 8
       },
@@ -3099,9 +3099,9 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
+        "fill_blank_count": 3,
         "checkbox_count": 1,
-        "row_count": 6
+        "row_count": 5
       },
       "gates": {
         "L3": {
@@ -3128,7 +3128,7 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
+        "fill_blank_count": 3,
         "checkbox_count": 8,
         "row_count": 7
       },
@@ -3157,8 +3157,8 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
-        "checkbox_count": 1,
+        "fill_blank_count": 3,
+        "checkbox_count": 2,
         "row_count": 4
       },
       "gates": {
@@ -3273,7 +3273,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
+        "fill_blank_count": 6,
         "checkbox_count": 0,
         "row_count": 11
       },
@@ -3331,7 +3331,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 6,
+        "fill_blank_count": 5,
         "checkbox_count": 0,
         "row_count": 7
       },
@@ -3361,8 +3361,8 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 4,
-        "checkbox_count": 4,
-        "row_count": 6
+        "checkbox_count": 13,
+        "row_count": 11
       },
       "gates": {
         "L3": {
@@ -3578,7 +3578,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 6,
+        "fill_blank_count": 5,
         "checkbox_count": 0,
         "row_count": 6
       },
@@ -3636,7 +3636,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
+        "fill_blank_count": 3,
         "checkbox_count": 0,
         "row_count": 3
       },
@@ -3750,9 +3750,9 @@
       "title": "祁黃羊的思路解密",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
+        "fill_blank_count": 1,
         "checkbox_count": 0,
         "row_count": 5
       },
@@ -3777,9 +3777,9 @@
       "title": "不流血的戰爭",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
+        "fill_blank_count": 3,
         "checkbox_count": 0,
         "row_count": 5
       },
@@ -3864,7 +3864,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
+        "fill_blank_count": 5,
         "checkbox_count": 0,
         "row_count": 3
       },
@@ -3893,9 +3893,9 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 2,
+        "fill_blank_count": 3,
         "checkbox_count": 0,
-        "row_count": 3
+        "row_count": 4
       },
       "gates": {
         "L3": {
@@ -3951,7 +3951,7 @@
       "layout": {
         "mode": "fill_blank",
         "layout": "worksheet_table",
-        "fill_blank_count": 7,
+        "fill_blank_count": 8,
         "checkbox_count": 0,
         "row_count": 5
       },
@@ -4010,7 +4010,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 3,
-        "checkbox_count": 1,
+        "checkbox_count": 0,
         "row_count": 5
       },
       "gates": {
@@ -4037,7 +4037,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 1,
-        "checkbox_count": 3,
+        "checkbox_count": 0,
         "row_count": 5
       },
       "gates": {
@@ -4088,9 +4088,9 @@
       "title": "一起變強，會更好",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 5,
+        "fill_blank_count": 3,
         "checkbox_count": 0,
         "row_count": 6
       },
@@ -4115,9 +4115,9 @@
       "title": "別讓一句話決定你是誰",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 5,
+        "fill_blank_count": 2,
         "checkbox_count": 0,
         "row_count": 6
       },
@@ -4142,9 +4142,9 @@
       "title": "在看不見成長的日子中",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 5,
+        "fill_blank_count": 1,
         "checkbox_count": 0,
         "row_count": 6
       },
@@ -4169,9 +4169,9 @@
       "title": "練過的心，陪你走更遠",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 7,
+        "fill_blank_count": 4,
         "checkbox_count": 0,
         "row_count": 8
       },
@@ -4199,7 +4199,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 1,
-        "checkbox_count": 3,
+        "checkbox_count": 0,
         "row_count": 5
       },
       "gates": {
@@ -4226,7 +4226,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 3,
-        "checkbox_count": 1,
+        "checkbox_count": 0,
         "row_count": 5
       },
       "gates": {
@@ -4252,7 +4252,7 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 6,
+        "fill_blank_count": 5,
         "checkbox_count": 3,
         "row_count": 7
       },
@@ -4277,11 +4277,11 @@
       "title": "從白熊到藍海豚：學習與念頭和平相處",
       "tier": "keypoints_yml",
       "layout": {
-        "mode": "fill_blank",
+        "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 7,
+        "fill_blank_count": 5,
         "checkbox_count": 0,
-        "row_count": 6
+        "row_count": 5
       },
       "gates": {
         "L3": {
@@ -4307,7 +4307,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 2,
-        "checkbox_count": 13,
+        "checkbox_count": 7,
         "row_count": 9
       },
       "gates": {
@@ -4360,8 +4360,8 @@
       "layout": {
         "mode": "mixed",
         "layout": "worksheet_table",
-        "fill_blank_count": 4,
-        "checkbox_count": 3,
+        "fill_blank_count": 3,
+        "checkbox_count": 1,
         "row_count": 5
       },
       "gates": {
@@ -4388,7 +4388,7 @@
         "mode": "mixed",
         "layout": "worksheet_table",
         "fill_blank_count": 4,
-        "checkbox_count": 9,
+        "checkbox_count": 8,
         "row_count": 9
       },
       "gates": {

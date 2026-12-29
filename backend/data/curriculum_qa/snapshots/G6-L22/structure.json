@@ -1,15 +1,15 @@
 {
   "interaction_profile": {
-    "checkbox_count": 0,
+    "checkbox_count": 2,
     "fill_blank_count": 3,
-    "inline_choice_count": 2,
+    "inline_choice_count": 0,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
       "問題／答案",
       "例一・原因",
-      "例一・後果【 單選 】",
-      "例二・後果【 單選 】"
+      "例一・後果（單選）",
+      "例二・後果（單選）"
     ],
     "template_kind": "generic"
   },
@@ -33,15 +33,18 @@
     {
       "blanks": [
         {
-          "options": [
-            "需求＞供給",
-            "需求＜供給"
-          ]
+          "options": []
         }
       ],
-      "interactive_type": "inline_choice",
-      "label": "例一・後果【 單選 】",
-      "value": "所以青菜價格【　　　】。"
+      "interactive_type": "checkbox",
+      "label": "例一・後果（單選）",
+      "options": [
+        "需求＞供給",
+        "需求＜供給"
+      ],
+      "select_mode": "single",
+      "stem": "所以青菜價格【　　　】。",
+      "value": "所以青菜價格【　　　】。\n①需求＞供給 ②需求＜供給"
     },
     {
       "interactive_type": "display",
@@ -51,19 +54,22 @@
     {
       "blanks": [
         {
-          "options": [
-            "需求＞供給",
-            "需求＜供給"
-          ]
+          "options": []
         }
       ],
-      "interactive_type": "inline_choice",
-      "label": "例二・後果【 單選 】",
-      "value": "所以高麗菜價格【　　　】。"
+      "interactive_type": "checkbox",
+      "label": "例二・後果（單選）",
+      "options": [
+        "需求＞供給",
+        "需求＜供給"
+      ],
+      "select_mode": "single",
+      "stem": "所以高麗菜價格【　　　】。",
+      "value": "所以高麗菜價格【　　　】。\n①需求＞供給 ②需求＜供給"
     },
     {
       "interactive_type": "fill_blank",
-      "label": "文章結論",
+      "label": "文章結論\n(可從最後一段找結論)",
       "value": "商品價格的波動，是由市場【　　　】和【　　　】決定的。"
     }
   ],
@@ -72,31 +78,37 @@
     {
       "kind": "pair",
       "label": "問題／答案",
+      "row_index": 1,
       "value": "本文想回答的問題：什麼因素決定市場商品價格？\n作者的答案：【　　　】"
     },
     {
       "kind": "pair",
       "label": "例一・原因",
+      "row_index": 2,
       "value": "1.颱風後，蔬菜受損，市場【　　　】減少。\n2.颱風前，人們預期青菜上漲，搶買青菜，市場需求增加。"
     },
     {
       "kind": "pair",
       "label": "例一・後果（單選）",
+      "row_index": 3,
       "value": "所以青菜價格【　　　】。\n①需求＞供給 ②需求＜供給"
     },
     {
       "kind": "pair",
       "label": "例二・原因",
+      "row_index": 4,
       "value": "看到高麗菜好賺，農民搶種；收成時，市場湧入大量高麗菜。"
     },
     {
       "kind": "pair",
       "label": "例二・後果（單選）",
+      "row_index": 5,
       "value": "所以高麗菜價格【　　　】。\n①需求＞供給 ②需求＜供給"
     },
     {
       "kind": "pair",
-      "label": "文章結論",
+      "label": "文章結論\n(可從最後一段找結論)",
+      "row_index": 6,
       "value": "商品價格的波動，是由市場【　　　】和【　　　】決定的。"
     }
   ]

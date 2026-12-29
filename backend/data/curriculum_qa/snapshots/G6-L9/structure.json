@@ -1,10 +1,10 @@
 {
   "interaction_profile": {
-    "checkbox_count": 0,
-    "fill_blank_count": 7,
+    "checkbox_count": 1,
+    "fill_blank_count": 6,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
-    "mode": "fill_blank",
+    "mode": "mixed",
     "primary_labels": [
       "1",
       "2",
@@ -40,9 +40,16 @@
           "value": "病人預後不樂觀，陳醫師認為現在更重要的是【　　　】、減少遺憾。"
         },
         {
-          "interactive_type": "fill_blank",
+          "interactive_type": "checkbox",
           "label": "3",
-          "value": "有些醫師拒絕乩童或符水，可能有哪些原因？【 複選 】\n①認為這些東西很迷信、很無知 ②認為自己專業受到挑戰 ③感覺自己不被信任"
+          "options": [
+            "認為這些東西很迷信、很無知",
+            "認為自己專業受到挑戰",
+            "感覺自己不被信任"
+          ],
+          "select_mode": "multi",
+          "stem": "有些醫師拒絕乩童或符水，可能有哪些原因？（複選）",
+          "value": "有些醫師拒絕乩童或符水，可能有哪些原因？（複選）\n①認為這些東西很迷信、很無知 ②認為自己專業受到挑戰 ③感覺自己不被信任"
         },
         {
           "interactive_type": "display",
@@ -90,6 +97,7 @@
     {
       "kind": "pair",
       "label": "起因",
+      "row_index": 1,
       "value": "病人的狀況不好，家屬想請乩童來看看病人。"
     },
     {
@@ -120,6 +128,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "陳醫師想法"
     },
     {
@@ -134,11 +143,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "請神明會診"
     },
     {
       "kind": "pair",
       "label": "結果",
+      "row_index": 4,
       "value": "陳醫師由衷感謝乩童對家屬的【　　　】、【　　　】，療癒了家屬的心靈。"
     }
   ]

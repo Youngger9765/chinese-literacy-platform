@@ -1,15 +1,15 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 4,
+    "fill_blank_count": 5,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
     "mode": "fill_blank",
     "primary_labels": [
       "起因",
+      "【　　　】",
       "胡兵攻城前",
-      "胡兵入城後",
-      "結果"
+      "胡兵入城後"
     ],
     "template_kind": "generic"
   },
@@ -21,7 +21,8 @@
       "value": "【　　　】去看望【　　　】，卻遇上胡兵準備攻打朋友所在的城邑。"
     },
     {
-      "interactive_type": "display",
+      "blank_in_label": true,
+      "interactive_type": "fill_blank",
       "label": "【　　　】",
       "sub_rows": [
         {
@@ -47,6 +48,7 @@
     {
       "kind": "pair",
       "label": "起因",
+      "row_index": 0,
       "value": "【　　　】去看望【　　　】，卻遇上胡兵準備攻打朋友所在的城邑。"
     },
     {
@@ -61,11 +63,13 @@
         }
       ],
       "kind": "section_block",
-      "section": "【　】"
+      "row_index": 1,
+      "section": "【　　　】"
     },
     {
       "kind": "pair",
       "label": "結果",
+      "row_index": 2,
       "value": "胡兵被荀巨伯的捨命護友的情操感動，於是決定【　　　】，一城的人因此倖免了一場可能的戰爭。"
     }
   ]

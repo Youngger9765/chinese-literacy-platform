@@ -1,10 +1,10 @@
 {
   "interaction_profile": {
-    "checkbox_count": 0,
-    "fill_blank_count": 5,
+    "checkbox_count": 1,
+    "fill_blank_count": 4,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
-    "mode": "fill_blank",
+    "mode": "mixed",
     "primary_labels": [
       "故事大綱",
       "讀者自問自答",
@@ -52,9 +52,21 @@
       "label": "從故事內容找支持「自答」的證據",
       "sub_rows": [
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "checkbox",
           "label": "勤奮不懈",
-          "value": "1.在學業上，朱蒂有什麼困難？【 請打勾，多選 】\n2.朱蒂如何克服困難：制定有條不紊的【　　　】，持續閱讀與學習。\n3.結果：朱蒂學業短時間內脫穎而出，成績名列前茅。\n①在孤兒院沒有受到完整教育 ②文化常識薄弱，也不認識名人 ③大一時，數學及拉丁文成績不及格"
+          "options": [
+            "在孤兒院沒有受到完整教育",
+            "文化常識薄弱，也不認識名人",
+            "大一時，數學及拉丁文成績不及格"
+          ],
+          "select_mode": "multi",
+          "stem": "1.在學業上，朱蒂有什麼困難？（請打勾，多選）\n2.朱蒂如何克服困難：制定有條不紊的【　　　】，持續閱讀與學習。\n3.結果：朱蒂學業短時間內脫穎而出，成績名列前茅。",
+          "value": "1.在學業上，朱蒂有什麼困難？（請打勾，多選）\n2.朱蒂如何克服困難：制定有條不紊的【　　　】，持續閱讀與學習。\n3.結果：朱蒂學業短時間內脫穎而出，成績名列前茅。\n①在孤兒院沒有受到完整教育 ②文化常識薄弱，也不認識名人 ③大一時，數學及拉丁文成績不及格"
         },
         {
           "interactive_type": "fill_blank",
@@ -88,11 +100,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "故事介紹"
     },
     {
       "kind": "pair",
       "label": "讀者自問自答",
+      "row_index": 2,
       "value": "自問：朱蒂成功，只是得到貴人相助的好運嗎？\n自答：除了貴人相助，朱蒂【　　　】、自立自強的特質，也是她【　　　】的關鍵"
     },
     {
@@ -107,11 +121,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "從故事內容找支持「自答」的證據"
     },
     {
       "kind": "pair",
       "label": "讀者結論",
+      "row_index": 4,
       "value": "除了貴人相助，朱蒂也把握機會、愈挫愈勇，不斷付出【　　　】，最後成為獨立自主的女性。"
     }
   ]

@@ -23,7 +23,7 @@
     {
       "interactive_type": "fill_blank",
       "label": "作品簡介",
-      "value": "1.作者是英國作家【　　　】。\n2.書名叫做《Frankenstein》【　　　】，中文翻譯書名是：【　　　】。"
+      "value": "1.作者是英國作家【　　　】。\n2.書名叫做《Frankenstein》（弗蘭肯斯坦），中文翻譯書名是：【　　　】。"
     },
     {
       "interactive_type": "display",
@@ -72,7 +72,7 @@
           ],
           "interactive_type": "inline_choice",
           "label": "",
-          "value": "小說的怪物其實【　　　】名字，可以解讀為他從未得到他人的認同與祝福。【 單選 】"
+          "value": "小說的怪物其實【　　　】名字，可以解讀為他從未得到他人的認同與祝福。(單選)"
         },
         {
           "interactive_type": "fill_blank",
@@ -108,6 +108,7 @@
     {
       "kind": "pair",
       "label": "作品簡介",
+      "row_index": 1,
       "value": "1.作者是英國作家【　　　】。\n2.書名叫做《Frankenstein》（弗蘭肯斯坦），中文翻譯書名是：【　　　】。"
     },
     {
@@ -126,6 +127,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "故事大意"
     },
     {
@@ -140,7 +142,7 @@
         },
         {
           "label": "",
-          "value": "小說的怪物其實【　　　】名字，可以解讀為他從未得到他人的認同與祝福。(單選)\n①有 ②沒有"
+          "value": "小說的怪物其實【　　　】名字，可以解讀為他從未得到他人的認同與祝福。(單選)"
         },
         {
           "label": "",
@@ -160,11 +162,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "書名意義"
     },
     {
       "kind": "pair",
       "label": "結語",
+      "row_index": 4,
       "value": "科學的發展是不是也該有【　　　】的界線？"
     }
   ]

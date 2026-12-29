@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 3,
+    "checkbox_count": 0,
     "fill_blank_count": 1,
-    "inline_choice_count": 0,
+    "inline_choice_count": 3,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -30,13 +30,20 @@
           "value": "一"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "內容",
-          "options": [
-            "得心應手",
-            "乏善可陳"
+          "blanks": [
+            {
+              "options": [
+                "得心應手",
+                "乏善可陳"
+              ]
+            },
+            {
+              "options": []
+            }
           ],
-          "value": "①得心應手 ②乏善可陳"
+          "interactive_type": "inline_choice",
+          "label": "內容",
+          "value": "阿哲因為狀況表現【　　　】，而被教練從場上【　　　】。"
         }
       ],
       "value": ""
@@ -51,15 +58,35 @@
           "value": "二~十"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "內容",
-          "options": [
-            "舊傷復發",
-            "受了新傷",
-            "看重",
-            "忽略"
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "舊傷復發",
+                "受了新傷"
+              ]
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "看重",
+                "忽略"
+              ]
+            }
           ],
-          "value": "①舊傷復發 ②受了新傷\n①看重 ②忽略"
+          "interactive_type": "inline_choice",
+          "label": "內容",
+          "value": "阿哲收到學長的打氣，並關心學長【　　　】的原因：學長【　　　】\n學長說，教練認為求表現之前，要先【　　　】，成為【　　　】。\n阿哲說出自己腦中的【　　　】，學長邀請他一起去找教練。\n阿哲內心反省自己時常【　　　】教練的叮嚀，也許無形中影響身體。"
         }
       ],
       "value": ""
@@ -91,13 +118,17 @@
           "value": "十六"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "內容",
-          "options": [
-            "如何讓身體更有力量",
-            "傾聽身體的聲音"
+          "blanks": [
+            {
+              "options": [
+                "如何讓身體更有力量",
+                "傾聽身體的聲音"
+              ]
+            }
           ],
-          "value": "①如何讓身體更有力量 ②傾聽身體的聲音"
+          "interactive_type": "inline_choice",
+          "label": "內容",
+          "value": "阿哲認為自己要學習【　　　】"
         }
       ],
       "value": ""
@@ -113,10 +144,11 @@
         },
         {
           "label": "內容",
-          "value": "①得心應手 ②乏善可陳"
+          "value": "阿哲因為狀況表現【　　　】，而被教練從場上【　　　】。"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "起因"
     },
     {
@@ -127,10 +159,11 @@
         },
         {
           "label": "內容",
-          "value": "①舊傷復發 ②受了新傷\n①看重 ②忽略"
+          "value": "阿哲收到學長的打氣，並關心學長【　　　】的原因：學長【　　　】\n學長說，教練認為求表現之前，要先【　　　】，成為【　　　】。\n阿哲說出自己腦中的【　　　】，學長邀請他一起去找教練。\n阿哲內心反省自己時常【　　　】教練的叮嚀，也許無形中影響身體。"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "經過"
     },
     {
@@ -145,6 +178,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "結果"
     },
     {
@@ -155,10 +189,11 @@
         },
         {
           "label": "內容",
-          "value": "①如何讓身體更有力量 ②傾聽身體的聲音"
+          "value": "阿哲認為自己要學習【　　　】"
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "省思"
     }
   ]

@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 1,
+    "checkbox_count": 0,
     "fill_blank_count": 3,
-    "inline_choice_count": 0,
+    "inline_choice_count": 1,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -64,15 +64,38 @@
           "value": "三~四"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "內容",
-          "options": [
-            "口渴前",
-            "口渴後",
-            "相同",
-            "不同"
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "口渴前",
+                "口渴後"
+              ]
+            },
+            {
+              "options": [
+                "相同",
+                "不同"
+              ]
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            }
           ],
-          "value": "①口渴前 ②口渴後\n①相同 ②不同"
+          "interactive_type": "inline_choice",
+          "label": "內容",
+          "value": "1.營養的重要：運動員會適時補充碳水化合物與【　　　】，幫助肌肉【　　　】。\n2.【　　　】的重要：應該在【　　　】補充水分。\n3.休息的重要：「休息」、「放鬆」與「耍廢」【　　　】，充足的【　　　】及運動後的【　　　】都能降低運動傷害的風險。"
         }
       ],
       "value": ""
@@ -109,6 +132,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "引言"
     },
     {
@@ -123,6 +147,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "論點"
     },
     {
@@ -133,10 +158,11 @@
         },
         {
           "label": "內容",
-          "value": "①口渴前 ②口渴後\n①相同 ②不同"
+          "value": "1.營養的重要：運動員會適時補充碳水化合物與【　　　】，幫助肌肉【　　　】。\n2.【　　　】的重要：應該在【　　　】補充水分。\n3.休息的重要：「休息」、「放鬆」與「耍廢」【　　　】，充足的【　　　】及運動後的【　　　】都能降低運動傷害的風險。"
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "舉例說明"
     },
     {
@@ -151,6 +177,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "結語"
     }
   ]

@@ -104,6 +104,7 @@
     {
       "kind": "pair",
       "label": "問題",
+      "row_index": 1,
       "value": "【　　　】入侵臺灣，農民深受其害，昆蟲學家嘗試許多方法解決問題。"
     },
     {
@@ -118,6 +119,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "人工噴農藥"
     },
     {
@@ -132,6 +134,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "無人機噴農藥"
     },
     {
@@ -146,6 +149,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "寄生蜂片"
     },
     {
@@ -160,11 +164,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "寄生蜂扭蛋"
     },
     {
       "kind": "pair",
       "label": "總結",
+      "row_index": 6,
       "value": "昆蟲學家運用科技，針對防治中不斷出現的新問題改進方法，可說是「【　　　】」。"
     }
   ]

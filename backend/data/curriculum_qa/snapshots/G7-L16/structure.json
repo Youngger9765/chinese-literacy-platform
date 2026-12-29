@@ -1,15 +1,15 @@
 {
   "interaction_profile": {
-    "checkbox_count": 6,
-    "fill_blank_count": 9,
-    "inline_choice_count": 0,
+    "checkbox_count": 4,
+    "fill_blank_count": 6,
+    "inline_choice_count": 2,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
-      "長大後",
       "國中時",
       "長大後",
-      "國中時"
+      "國中時",
+      "長大後"
     ],
     "template_kind": "generic"
   },
@@ -30,9 +30,9 @@
           "value": "一開始讀"
         },
         {
-          "interactive_type": "fill_blank",
+          "interactive_type": "display",
           "label": "長大後",
-          "value": "聽完老師解釋【 單選 】"
+          "value": "聽完老師解釋(單選)"
         }
       ],
       "value": ""
@@ -74,7 +74,8 @@
             "嬉笑的快樂",
             "浪漫的詩意"
           ],
-          "value": "①嬉笑的快樂 ②浪漫的詩意"
+          "stem": "對十三歲的我們來說，更深刻的是那份",
+          "value": "對十三歲的我們來說，更深刻的是那份\n①嬉笑的快樂 ②浪漫的詩意"
         }
       ],
       "value": ""
@@ -89,9 +90,9 @@
           "value": "國中時"
         },
         {
-          "interactive_type": "fill_blank",
+          "interactive_type": "display",
           "label": "長大後",
-          "value": "長大後【 單選 】"
+          "value": "長大後(單選)"
         }
       ],
       "value": ""
@@ -112,7 +113,8 @@
             "不解",
             "讚嘆"
           ],
-          "value": "①不解 ②讚嘆"
+          "stem": "對楊喚感到",
+          "value": "對楊喚感到\n①不解 ②讚嘆"
         }
       ],
       "value": ""
@@ -144,9 +146,9 @@
           "value": "國中時"
         },
         {
-          "interactive_type": "fill_blank",
+          "interactive_type": "display",
           "label": "長大後",
-          "value": "長大後【 單選 】"
+          "value": "長大後(單選)"
         }
       ],
       "value": ""
@@ -167,7 +169,8 @@
             "感佩",
             "失望"
           ],
-          "value": "①感佩 ②失望"
+          "stem": "對作者",
+          "value": "對作者\n①感佩 ②失望"
         }
       ],
       "value": ""
@@ -177,22 +180,33 @@
       "label": "原因",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "國中時",
-          "options": [
-            "幸福",
-            "悲慘"
+          "blanks": [
+            {
+              "options": [
+                "幸福",
+                "悲慘"
+              ]
+            }
           ],
-          "value": "①幸福 ②悲慘"
+          "interactive_type": "inline_choice",
+          "label": "國中時",
+          "value": "認為作者能寫下如此溫馨詩，一定是因為有著：【　　　】的童年。"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "長大後",
-          "options": [
-            "艱辛悲苦",
-            "無憂無慮"
+          "blanks": [
+            {
+              "options": [
+                "艱辛悲苦",
+                "無憂無慮"
+              ]
+            },
+            {
+              "options": []
+            }
           ],
-          "value": "①艱辛悲苦 ②無憂無慮"
+          "interactive_type": "inline_choice",
+          "label": "長大後",
+          "value": "發現作者有著：【　　　】的童年，\n投入【　　　】文學寫作是為了讓經歷苦難的孩子童年裡也有快樂。"
         }
       ],
       "value": ""
@@ -212,6 +226,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "讀〈夏夜〉中的「來了！來了！」"
     },
     {
@@ -226,6 +241,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "感受"
     },
     {
@@ -236,10 +252,11 @@
         },
         {
           "label": "長大後",
-          "value": "①嬉笑的快樂 ②浪漫的詩意"
+          "value": "對十三歲的我們來說，更深刻的是那份\n①嬉笑的快樂 ②浪漫的詩意"
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "原因"
     },
     {
@@ -254,6 +271,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "讀〈夏夜〉中的「擬人」"
     },
     {
@@ -264,10 +282,11 @@
         },
         {
           "label": "長大後",
-          "value": "①不解 ②讚嘆"
+          "value": "對楊喚感到\n①不解 ②讚嘆"
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "感受"
     },
     {
@@ -282,6 +301,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 6,
       "section": "原因"
     },
     {
@@ -296,6 +316,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 7,
       "section": "讀〈夏夜〉中的溫馨場景"
     },
     {
@@ -306,24 +327,26 @@
         },
         {
           "label": "長大後",
-          "value": "①感佩 ②失望"
+          "value": "對作者\n①感佩 ②失望"
         }
       ],
       "kind": "section_block",
+      "row_index": 8,
       "section": "感受"
     },
     {
       "items": [
         {
           "label": "國中時",
-          "value": "①幸福 ②悲慘"
+          "value": "認為作者能寫下如此溫馨詩，一定是因為有著：【　　　】的童年。"
         },
         {
           "label": "長大後",
-          "value": "①艱辛悲苦 ②無憂無慮"
+          "value": "發現作者有著：【　　　】的童年，\n投入【　　　】文學寫作是為了讓經歷苦難的孩子童年裡也有快樂。"
         }
       ],
       "kind": "section_block",
+      "row_index": 9,
       "section": "原因"
     }
   ]

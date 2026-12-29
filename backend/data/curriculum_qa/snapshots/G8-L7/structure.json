@@ -6,7 +6,7 @@
     "layout": "worksheet_table",
     "mode": "fill_blank",
     "primary_labels": [
-      "問題【　　　】",
+      "問題（段1）",
       "1",
       "2",
       "3"
@@ -22,7 +22,7 @@
     },
     {
       "interactive_type": "fill_blank",
-      "label": "問題【　　　】",
+      "label": "問題（段1）",
       "value": "遇上【　　　】的壞事，人還可能過著【　　　】嗎？"
     },
     {
@@ -102,6 +102,7 @@
     {
       "kind": "pair",
       "label": "問題（段1）",
+      "row_index": 1,
       "value": "遇上【　　　】的壞事，人還可能過著【　　　】嗎？"
     },
     {
@@ -120,6 +121,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "背景（段2-4）"
     },
     {
@@ -146,6 +148,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "例子與道理（段5-9)"
     },
     {
@@ -160,6 +163,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "總結主旨(段10)"
     }
   ]

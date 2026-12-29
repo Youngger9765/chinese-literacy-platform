@@ -141,11 +141,11 @@ def count_interactive_types(rows: list[dict]) -> tuple[int, int, int]:
 
     for row in rows:
         subs = row.get("sub_rows") or []
-        if subs:
-            for sub in subs:
-                tally(sub)
-        else:
+        # 區段標題自己也可能是一格要填的（標題裡就有空格），有小題時也要算進去
+        if not subs or row.get("interactive_type") != "display":
             tally(row)
+        for sub in subs:
+            tally(sub)
     return fill_blank, checkbox, display
 
 
@@ -186,9 +186,7 @@ def _count_inline_choice_rows(rows: list[dict]) -> int:
     """`interactive_type == "inline_choice"` 的列數（含 sub_rows）。"""
     total = 0
     for row in rows:
-        subs = row.get("sub_rows") or []
-        targets = subs if subs else [row]
-        for r in targets:
+        for r in [row, *(row.get("sub_rows") or [])]:
             if r.get("interactive_type") == "inline_choice":
                 total += 1
     return total
@@ -234,16 +232,13 @@ def verify_interaction_profile_contract(structure: dict) -> list[str]:
                 continue
             errors.append(f"answer leak in {ctx}")
 
+    # 不分列型：勾選題的題幹（`stem`）、行內選擇、區段標題都可能帶著空格。
+    # 教材本來就印好的中括號送出去時是 〖…〗，不會被這裡誤判。
     for i, row in enumerate(rows):
-        if row.get("interactive_type") == "fill_blank":
-            check_value(str(row.get("value") or ""), f"rows[{i}].value")
-            if row.get("blank_in_label"):
-                check_value(str(row.get("label") or ""), f"rows[{i}].label")
-        for j, sub in enumerate(row.get("sub_rows") or []):
-            if sub.get("interactive_type") == "fill_blank":
-                check_value(str(sub.get("value") or ""), f"rows[{i}].sub_rows[{j}].value")
-                if sub.get("blank_in_label"):
-                    check_value(str(sub.get("label") or ""), f"rows[{i}].sub_rows[{j}].label")
+        for j, cell in enumerate([row, *(row.get("sub_rows") or [])]):
+            where = f"rows[{i}]" + (f".sub_rows[{j - 1}]" if j else "")
+            for field in ("label", "value", "stem"):
+                check_value(str(cell.get(field) or ""), f"{where}.{field}")
 
     return errors
 

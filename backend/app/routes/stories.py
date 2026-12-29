@@ -153,7 +153,7 @@ def _strip_distractor_marks(text: str) -> str:
 # 回測鎖：backend/tests/test_structure_answer_key_not_served_2736.py
 _CLIENT_VISIBLE_ROW_KEYS = frozenset(
     {"label", "value", "interactive_type", "options", "sub_rows", "blank_in_label",
-     "blanks", "select_mode"}
+     "blanks", "select_mode", "stem"}
 )
 
 
@@ -167,7 +167,7 @@ def _sanitize_row_for_client(row: dict) -> dict:
     out = {k: v for k, v in row.items() if k in _CLIENT_VISIBLE_ROW_KEYS}
     # ⚠️ 挖空不分列型。原本只在 fill_blank 時做，checkbox 列整條跳過 ——
     #    於是 `【①上升】`、`【文旦】` 這些答案原樣送出去（9 課 / 39 處）。
-    for field in ("label", "value"):
+    for field in ("label", "value", "stem"):
         if out.get(field):
             out[field] = _strip_distractor_marks(_strip_blank_answers(out[field]))
     if out.get("options"):
@@ -257,12 +257,10 @@ def _derive_interaction_profile(structure: dict) -> dict:
         parent_label = str(row.get("label") or "").strip()
         if parent_label:
             section_labels.append(parent_label)
-        sub_rows = row.get("sub_rows") or []
-        if sub_rows:
-            for sub in sub_rows:
-                tally_row(sub)
-        else:
-            tally_row(row)
+        # 區段標題自己也可能有空格（`tally_row` 對純顯示的列不計）
+        tally_row(row)
+        for sub in row.get("sub_rows") or []:
+            tally_row(sub)
 
     if fill_blank_count and (checkbox_count or inline_choice_count):
         mode = "mixed"
@@ -303,6 +301,7 @@ def _sanitize_structure_for_client(structure: dict) -> dict:
             ws["label"] = _clean(ws.get("label"))
             ws["value"] = _clean(ws.get("value"))
         elif ws.get("kind") == "section_block":
+            ws["section"] = _clean(ws.get("section"))
             for item in ws.get("items") or []:
                 item["label"] = _clean(item.get("label"))
                 item["value"] = _clean(item.get("value"))
@@ -353,126 +352,59 @@ def _parse_yaml_table_row(raw_row: list) -> dict | None:
     }
 
 
-def _merge_parsed_to_structure_rows(parsed: list[dict]) -> list[dict]:
-    """Convert parsed items into grading-friendly rows (group nested triples)."""
-    rows: list[dict] = []
-    i = 0
-    while i < len(parsed):
-        item = parsed[i]
-        kind = item["kind"]
+def _build_structure_rows(parsed: list[dict]) -> tuple[str | None, list[dict], list[dict]]:
+    """Parsed items → ``(title, rows, worksheet_rows)``.
 
-        if kind == "title":
-            rows.append({
-                "label": item["text"],
-                "value": "",
-                "interactive_type": "display",
-            })
-            i += 1
-            continue
-
-        if kind == "pair":
-            rows.append(_cell_to_row_dict(item["label"], item["value"]))
-            i += 1
-            continue
-
-        if kind == "nested_triple":
-            section = item["section"]
-            sub_rows: list[dict] = []
-            while (
-                i < len(parsed)
-                and parsed[i]["kind"] == "nested_triple"
-                and parsed[i]["section"] == section
-            ):
-                cur = parsed[i]
-                sub_rows.append(_cell_to_row_dict(cur["sub_label"], cur["value"]))
-                i += 1
-            rows.append({
-                "label": section,
-                "value": "",
-                "interactive_type": "display",
-                "sub_rows": sub_rows,
-            })
-            continue
-
-        if kind == "paired_block":
-            sub_rows = [
-                _cell_to_row_dict(p["sub_label"], p["value"])
-                for p in item["pairs"]
-            ]
-            rows.append({
-                "label": item["label"],
-                "value": "",
-                "interactive_type": "display",
-                "sub_rows": sub_rows,
-            })
-            i += 1
-            continue
-
-        i += 1
-
-    return rows
-
-
-def _build_worksheet_rows(parsed: list[dict]) -> tuple[str | None, list[dict]]:
-    """Build 紙本學習單 HTML table rows (title / pair / section_block)."""
+    `rows` 是批改用的，`worksheet_rows` 是畫面照紙本排版用的。以前兩份各自從原始
+    文字算一次，再由前端用「標籤文字一樣」去配對 —— 標籤重複就配錯（#3596），
+    兩邊對「哪裡是空格」的認定不同就會畫出填不了的空格。現在版面那份直接由
+    `rows` 產生，並帶 `row_index` 指回去，不需要猜。
+    """
     title: str | None = None
+    rows: list[dict] = []
     worksheet_rows: list[dict] = []
-    i = 0
 
+    def add_section(section: str, cells: list[tuple[str, str]]) -> None:
+        sub_rows = [_cell_to_row_dict(label, value) for label, value in cells]
+        rows.append({**_cell_to_row_dict(section, ""), "sub_rows": sub_rows})
+        worksheet_rows.append({
+            "kind": "section_block",
+            "row_index": len(rows) - 1,
+            "section": rows[-1]["label"],
+            "items": [{"label": r["label"], "value": r["value"]} for r in sub_rows],
+        })
+
+    i = 0
     while i < len(parsed):
         item = parsed[i]
         kind = item["kind"]
+        i += 1
 
         if kind == "title":
             title = item["text"]
-            i += 1
-            continue
-
-        if kind == "pair":
+            rows.append({"label": title, "value": "", "interactive_type": "display"})
+        elif kind == "pair":
+            rows.append(_cell_to_row_dict(item["label"], item["value"]))
             worksheet_rows.append({
                 "kind": "pair",
-                "label": item["label"],
-                "value": item["value"],
+                "row_index": len(rows) - 1,
+                "label": rows[-1]["label"],
+                "value": rows[-1]["value"],
             })
-            i += 1
-            continue
-
-        if kind == "nested_triple":
-            section = item["section"]
-            items: list[dict] = []
+        elif kind == "nested_triple":
+            group = [item]
             while (
                 i < len(parsed)
                 and parsed[i]["kind"] == "nested_triple"
-                and parsed[i]["section"] == section
+                and parsed[i]["section"] == item["section"]
             ):
-                cur = parsed[i]
-                items.append({
-                    "label": cur["sub_label"],
-                    "value": cur["value"],
-                })
+                group.append(parsed[i])
                 i += 1
-            worksheet_rows.append({
-                "kind": "section_block",
-                "section": section,
-                "items": items,
-            })
-            continue
+            add_section(item["section"], [(g["sub_label"], g["value"]) for g in group])
+        elif kind == "paired_block":
+            add_section(item["label"], [(p["sub_label"], p["value"]) for p in item["pairs"]])
 
-        if kind == "paired_block":
-            worksheet_rows.append({
-                "kind": "section_block",
-                "section": item["label"],
-                "items": [
-                    {"label": p["sub_label"], "value": p["value"]}
-                    for p in item["pairs"]
-                ],
-            })
-            i += 1
-            continue
-
-        i += 1
-
-    return title, worksheet_rows
+    return title, rows, worksheet_rows
 
 
 def _sanitize_raw_table_for_client(table: Any) -> Any:
@@ -507,8 +439,7 @@ def _format_yaml_structure_table(table: list) -> dict:
         item for raw in table
         if (item := _parse_yaml_table_row(raw)) is not None
     ]
-    rows = _merge_parsed_to_structure_rows(parsed)
-    title, worksheet_rows = _build_worksheet_rows(parsed)
+    title, rows, worksheet_rows = _build_structure_rows(parsed)
 
     result: dict = {"rows": rows}
     has_nested = any(p["kind"] in ("nested_triple", "paired_block") for p in parsed)
@@ -519,6 +450,34 @@ def _format_yaml_structure_table(table: list) -> dict:
         if worksheet_rows:
             result["worksheet_rows"] = worksheet_rows
     return result
+
+
+def _authored_structure(story: dict, p: str | None) -> tuple[dict, str] | None:
+    """老師寫好的重點表（含答案）＋來源代號；這一課沒有的話回 None。
+
+    出題（GET）和批改（POST …/grade）共用。批改以前只認記憶體快取，而 Cloud Run
+    有好幾台、也會重啟 —— 學生出題跟交卷落在不同台，就會拿到 400「批改失敗」。
+    這份內容是從教材檔算出來的，哪一台都算得出同一份，不需要靠快取記得。
+    """
+    round_table = None
+    if p:
+        # `p` = 這一節自己的代號（#2930）。一課印好幾篇時不帶它，
+        # 三篇會拿到同一份表 —— 而且共用同一個快取。
+        from app.services.tts.lesson_mapping import _article_slug  # noqa: PLC0415
+
+        article = _article_slug(story, p)
+        round_table = ((story.get("repeat_rounds") or {}).get(article) or {}).get(
+            "story_structure_table"
+        )
+    # Priority 1: story_structure_table — DOCX/keypoints ground truth (preserves layout)
+    yaml_table = round_table or story.get("story_structure_table")
+    if yaml_table:
+        return _format_yaml_structure_table(yaml_table), "story_structure_yaml"
+    # Priority 2: story_structure_rows — AI-generated dict rows (checkbox fallback)
+    yaml_rows = story.get("story_structure_rows")
+    if yaml_rows and isinstance(yaml_rows, list):
+        return {"rows": yaml_rows}, "story_structure_rows_yaml"
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -927,23 +886,12 @@ async def get_story_structure(
     if not story:
         raise HTTPException(status_code=404, detail="Story not found")
 
-    # `p` = 這一節自己的代號（#2930）。一課印好幾篇時不帶它，
-    # 三篇會拿到同一份表 —— 而且共用同一個快取。
-    from app.services.tts.lesson_mapping import _article_slug  # noqa: PLC0415
-
-    round_table = None
-    if p:
-        article = _article_slug(story, p)
-        round_table = ((story.get("repeat_rounds") or {}).get(article) or {}).get(
-            "story_structure_table"
-        )
     cache_key = _canonical_structure_cache_key(numeric_id, story, p)
 
     # ── YAML-first: use pre-stored structure data if available (#1377, #1398, #2205) ──
-    # Priority 1: story_structure_table — DOCX/keypoints ground truth (preserves layout)
-    yaml_table = round_table or story.get("story_structure_table")
-    if yaml_table:
-        result = _format_yaml_structure_table(yaml_table)
+    authored = _authored_structure(story, p)
+    if authored:
+        result, template_id = authored
         # Store full structure (with answers) in cache for grading
         _set_cached_structure(cache_key, result)
         log_ai_usage(
@@ -963,33 +911,7 @@ async def get_story_structure(
             response_char_count=None,
             content_filtered=False,
             cache_hit=True,
-            prompt_template_id="story_structure_yaml",
-        )
-        return _sanitize_structure_for_client(result)
-
-    # Priority 2: story_structure_rows — AI-generated dict rows (checkbox fallback)
-    yaml_rows = story.get("story_structure_rows")
-    if yaml_rows and isinstance(yaml_rows, list):
-        result = {"rows": yaml_rows}
-        _set_cached_structure(cache_key, result)
-        log_ai_usage(
-            db,
-            endpoint=f"/stories/{story_id}/structure",
-            step="structure",
-            student_id=current_user.id,
-            story_id=story_id,
-            story_title=story["title"],
-            input_tokens=0,
-            output_tokens=0,
-            model="yaml",
-            latency_ms=0,
-            success=True,
-            model_version=None,
-            prompt_char_count=None,
-            response_char_count=None,
-            content_filtered=False,
-            cache_hit=True,
-            prompt_template_id="story_structure_rows_yaml",
+            prompt_template_id=template_id,
         )
         return _sanitize_structure_for_client(result)
 
@@ -1049,7 +971,8 @@ async def grade_story_structure_endpoint(
 ):
     """Grade student answers for the interactive story structure table (#1082).
 
-    Requires authentication. Uses the cached structure (must have called GET first).
+    Requires authentication. Authored tables are rebuilt from the lesson when this
+    instance has no cached copy; only AI-generated ones need a prior GET.
     For fill_blank rows: fuzzy Chinese text match.
     For checkbox rows: exact index match against correct_options.
 
@@ -1068,6 +991,9 @@ async def grade_story_structure_endpoint(
     # 同一個 _canonical_structure_cache_key，否則這支永遠查不到 GET 存的）。
     cache_key = _canonical_structure_cache_key(numeric_id, story, p)
     cached = _get_cached_structure(cache_key)
+    if cached is None and (authored := _authored_structure(story, p)):
+        cached = authored[0]
+        _set_cached_structure(cache_key, cached)
     if cached is None:
         raise HTTPException(
             status_code=400,

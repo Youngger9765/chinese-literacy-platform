@@ -1,10 +1,10 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 5,
-    "inline_choice_count": 0,
+    "fill_blank_count": 1,
+    "inline_choice_count": 4,
     "layout": "worksheet_table",
-    "mode": "fill_blank",
+    "mode": "mixed",
     "primary_labels": [
       "內容",
       "內容",
@@ -30,7 +30,15 @@
           "value": "1"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": [
+                "相信",
+                "懷疑"
+              ]
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "當自己已經努力很久，卻遲遲看不到想要的成果，「就可能開始，就可能開始【　　　】自己」：是不是沒有天分？努力真的有用嗎？"
         }
@@ -43,11 +51,39 @@
       "sub_rows": [
         {
           "interactive_type": "display",
+          "label": "子題",
+          "value": "林詩翔"
+        },
+        {
+          "interactive_type": "display",
           "label": "段落",
           "value": "2-4"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": [
+                "勤奮",
+                "偷懶"
+              ]
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "燃起鬥志",
+                "自暴自棄"
+              ]
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.他練習總是十分【　　　】，連【　　　】時都握著棒球，但很少當上先發。\n2.在一次比賽中的挫折，使他【　　　】，追求進步。\n3.他請教【　　　】，修正自己的投球方法，幾年後終於看見成效──進入【　　　】"
         }
@@ -60,11 +96,33 @@
       "sub_rows": [
         {
           "interactive_type": "display",
+          "label": "子題",
+          "value": "林智勝"
+        },
+        {
+          "interactive_type": "display",
           "label": "段落",
           "value": "5-7"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "如虎添翼",
+                "大不如前"
+              ]
+            },
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.曾經站上生涯的【　　　】，卻因為【　　　】而受重傷，基本動作都得重新練習。\n2.好不容易重返球場，卻發現身體【　　　】\n3.他明白最可怕的是對自己【　　　】，他重新找到能改進的地方，並繼續做下去。"
         }
@@ -98,7 +156,15 @@
           "value": "9"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": [
+                "可能也在前進",
+                "都是白費工夫"
+              ]
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "看不見成長的日子【　　　】，可以想一想：現在的自己，下一步可以怎麼走？"
         }
@@ -116,38 +182,49 @@
         },
         {
           "label": "內容",
-          "value": "當自己已經努力很久，卻遲遲看不到想要的成果，「就可能開始，就可能開始（）自己」：是不是沒有天分？努力真的有用嗎？"
+          "value": "當自己已經努力很久，卻遲遲看不到想要的成果，「就可能開始，就可能開始【　　　】自己」：是不是沒有天分？努力真的有用嗎？"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "提出困境"
     },
     {
       "items": [
+        {
+          "label": "子題",
+          "value": "林詩翔"
+        },
         {
           "label": "段落",
           "value": "2-4"
         },
         {
           "label": "內容",
-          "value": "1.他練習總是十分（），連【　　　】時都握著棒球，但很少當上先發。\n2.在一次比賽中的挫折，使他（），追求進步。\n3.他請教【　　　】，修正自己的投球方法，幾年後終於看見成效──進入【　　　】"
+          "value": "1.他練習總是十分【　　　】，連【　　　】時都握著棒球，但很少當上先發。\n2.在一次比賽中的挫折，使他【　　　】，追求進步。\n3.他請教【　　　】，修正自己的投球方法，幾年後終於看見成效──進入【　　　】"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "舉例說明"
     },
     {
       "items": [
+        {
+          "label": "子題",
+          "value": "林智勝"
+        },
         {
           "label": "段落",
           "value": "5-7"
         },
         {
           "label": "內容",
-          "value": "1.曾經站上生涯的【　　　】，卻因為【　　　】而受重傷，基本動作都得重新練習。\n2.好不容易重返球場，卻發現身體（）\n3.他明白最可怕的是對自己【　　　】，他重新找到能改進的地方，並繼續做下去。"
+          "value": "1.曾經站上生涯的【　　　】，卻因為【　　　】而受重傷，基本動作都得重新練習。\n2.好不容易重返球場，卻發現身體【　　　】\n3.他明白最可怕的是對自己【　　　】，他重新找到能改進的地方，並繼續做下去。"
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "舉例說明"
     },
     {
@@ -162,6 +239,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "歸納觀點"
     },
     {
@@ -172,10 +250,11 @@
         },
         {
           "label": "內容",
-          "value": "看不見成長的日子（），可以想一想：現在的自己，下一步可以怎麼走？"
+          "value": "看不見成長的日子【　　　】，可以想一想：現在的自己，下一步可以怎麼走？"
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "提出思考"
     }
   ]

@@ -39,16 +39,19 @@
     {
       "kind": "pair",
       "label": "大主題",
+      "row_index": 1,
       "value": "動物的生存妙招"
     },
     {
       "kind": "pair",
       "label": "五種生存妙招",
+      "row_index": 2,
       "value": "【　　　】、【　　　】、【　　　】、【　　　】和【　　　】。"
     },
     {
       "kind": "pair",
       "label": "共同目的",
+      "row_index": 3,
       "value": "提高自己、【　　　】和下一代的【　　　】。"
     }
   ]

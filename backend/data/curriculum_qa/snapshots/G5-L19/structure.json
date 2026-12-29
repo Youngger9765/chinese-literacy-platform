@@ -1,17 +1,17 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 4,
+    "fill_blank_count": 5,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
     "mode": "fill_blank",
     "primary_labels": [
+      "主題",
       "關鍵",
       "A",
-      "B",
-      "C"
+      "B"
     ],
-    "template_kind": "generic"
+    "template_kind": "theme_facts"
   },
   "layout": "worksheet_table",
   "rows": [
@@ -22,6 +22,11 @@
     },
     {
       "interactive_type": "fill_blank",
+      "label": "主題",
+      "value": "【　　　】的鍛鍊"
+    },
+    {
+      "interactive_type": "fill_blank",
       "label": "關鍵",
       "value": "想要有結實的肌肉，要先【　　　】再【　　　】。"
     },
@@ -29,6 +34,11 @@
       "interactive_type": "display",
       "label": "訓練要點",
       "sub_rows": [
+        {
+          "interactive_type": "display",
+          "label": "",
+          "value": "要有結實的肌肉，訓練要循序漸進，本文提出以下三個要點："
+        },
         {
           "interactive_type": "fill_blank",
           "label": "A",
@@ -52,11 +62,22 @@
   "worksheet_rows": [
     {
       "kind": "pair",
+      "label": "主題",
+      "row_index": 1,
+      "value": "【　　　】的鍛鍊"
+    },
+    {
+      "kind": "pair",
       "label": "關鍵",
+      "row_index": 2,
       "value": "想要有結實的肌肉，要先【　　　】再【　　　】。"
     },
     {
       "items": [
+        {
+          "label": "",
+          "value": "要有結實的肌肉，訓練要循序漸進，本文提出以下三個要點："
+        },
         {
           "label": "A",
           "value": "均衡的飲食控制：要減少【　　　】類和甜食的攝取。"
@@ -71,6 +92,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "訓練要點"
     }
   ]

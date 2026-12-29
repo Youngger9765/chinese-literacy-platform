@@ -39,94 +39,445 @@ _BLANK_OPEN, _BLANK_CLOSE = "【", "】"
 # that follows it, not content — the raw form carries the answer in the cell itself.
 _PLACEHOLDER = set("_＿ 　")
 
-# A gap the teacher wrote. Two notations, because the two extractors chose
-# differently: the first edition wrote runs of underscores, the multimodal one writes
-# an empty 【　】 (that is a full-width space inside). Both mean "student fills this".
-# One underscore is not a gap — it appears inside ordinary text.
-_GAP_RE = re.compile(r"[_＿]{2,}|【[\s　]*】")
+# ─────────────────────────────────────────────────────────────────────────────
+# 一格怎麼組出來（compose）
+#
+# 原稿把一格拆成好幾個欄位：句子在 `value`／`template`，填空答案在 `blanks`，
+# 選項在 `options`／`*_choices`／`sub_questions`／`inline_choices`…。以前每種寫法
+# 各走一條路，而且多半「選項那條」會把句子跟填空整段丟掉，於是同一格裡
+# 又有填空又有選擇的課，學生看到的是殘缺的題目（2026-12 全站掃描：
+# 82 個填空、37 組選擇題從來沒有出現在畫面上，也沒有任何錯誤訊息）。
+#
+# 現在只有 `_compose_cell` 這一條路，產出的記法只有三種，下游
+# `story_structure_cell_parser` 認得的也就是這三種：
+#     【答案】            填空
+#     【□①甲 ②乙】      句子中間的單選（沒有 □ 的是答案）
+#     □①甲 ②乙          自成一行的勾選題；全部都對時寫成 ☑①甲 ☑②乙
+# ─────────────────────────────────────────────────────────────────────────────
+
+# 老師留的空格。三種寫法：第一版抽取器寫底線、多模態抽取器寫 【　】、
+# 原稿本來就印圓括號的寫 （　）。只有「裡面是空的」才算 —— `（段7-8）`、`(單選)`、
+# `(1)` 都是印好的字。單一個底線不算，它會出現在一般文字裡。
+_GAP = r"[_＿]{2,}|【[\s　]*】|[（(][\s　]*[)）]"
+_GAP_RE = re.compile(_GAP)
+_PAREN_GAP_RE = re.compile(r"[（(][\s　]*[)）]")
+# 「(□內請填＞、＜或＝)」這類題目，空格就印成一個 □（L0132）。
+_BOX_GAP_RE = re.compile(_GAP + r"|□(?![\s　]*[①②③④⑤⑥⑦⑧⑨⑩內])")
+
+# 印好的 【…】（人名、書名、強調），不是空格。換成 〖…〗 之後下游就不會把它當成答案挖掉。
+_PRINTED_BRACKET_RE = re.compile(r"【([^】①②③④⑤⑥⑦⑧⑨⑩]*[^】\s　①②③④⑤⑥⑦⑧⑨⑩][^】①②③④⑤⑥⑦⑧⑨⑩]*)】")
+
+_CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩"
+_MULTI_WORDS = ("多選", "複選")
+_SINGLE_WORDS = ("單選",)
+_INSTRUCTION_WORDS = (*_SINGLE_WORDS, *_MULTI_WORDS, "勾選", "打勾")
+_CONTINUES = "，。、；：）)」』"
+_SENTENCE_END = "。？！?!）)」』"
+
+
+# 組句途中先用佔位符代表「這裡是一組選項」，全部排好才換成記法 —— 直接寫進去的話，
+# 兩組長得一樣的選項（多／少、多／少）找第二組時會找到剛放好的第一組。
+_TOKEN = "\ue000[0-9]+\ue001"
+_TOKEN_RE = re.compile("\ue000([0-9]+)\ue001")
+
+
+class _Choice:
+    """一組選項。`correct` 是 0-based；`stem` 是它在句子裡跟在哪幾個字後面。"""
+
+    __slots__ = ("options", "correct", "multi", "stem", "tail")
+
+    def __init__(self, options: list[str], correct: set[int], *,
+                 multi: bool = False, stem: str = "", tail: str = "") -> None:
+        self.options, self.correct = options, correct
+        self.multi = multi or len(correct) != 1
+        self.stem, self.tail = stem, tail
+
+    def notation(self) -> str:
+        # 有錯的選項時照舊寫法：錯的加 □。全部都對的話沒有任何 □ 可加，
+        # 偵測器會認不出這是選擇題（整列退成純文字、學生不能作答），所以改標 ☑。
+        all_right = len(self.correct) == len(self.options)
+        out = []
+        for i, text in enumerate(self.options):
+            mark = _CIRCLED[i] if i < len(_CIRCLED) else f"({i + 1})"
+            box = "☑" if all_right else ("" if i in self.correct else "□")
+            out.append(f"{box}{mark}{text}")
+        return " ".join(out)
+
+    def inline(self) -> str:
+        return f"{_BLANK_OPEN}{self.notation()}{_BLANK_CLOSE}"
+
+
+def _option_items(options: Any) -> list[tuple[str, str]]:
+    """選項 → [(鍵, 文字)]。dict 依鍵排序，因為那個鍵就是學習單上印的編號。"""
+    if isinstance(options, Mapping):
+        def order(kv: tuple) -> tuple:
+            k = str(kv[0]).strip()
+            return (0, int(k), "") if k.isdigit() else (1, 0, k)
+        return [(str(k).strip(), str(v)) for k, v in sorted(options.items(), key=order)]
+    if isinstance(options, (list, tuple)):
+        return [(str(i), str(v)) for i, v in enumerate(options, 1)]
+    return []
+
+
+def _answer_keys(answers: Any) -> set[str]:
+    """`answer: 2`、`answer: [1, 3]`、`answers: [1, 3]` 都收成字串集合。"""
+    if answers is None:
+        return set()
+    if not isinstance(answers, (list, tuple, set)):
+        answers = [answers]
+    return {str(a).strip() for a in answers}
+
+
+def _choice(options: Any, answers: Any, *, node: Any = None,
+            stem: Any = "", tail: Any = "") -> Optional[_Choice]:
+    items = _option_items(options)
+    keys = _answer_keys(answers)
+    if not items:
+        return None
+    correct = {i for i, (k, _) in enumerate(items) if k in keys or str(i + 1) in keys}
+    multi = isinstance(node, Mapping) and (
+        node.get("select") == "multi" or node.get("multi") is True)
+    return _Choice([t.strip() for _, t in items], correct, multi=multi,
+                   stem=str(stem or ""), tail=str(tail or ""))
+
+
+def _choice_of(node: Mapping, *, stem_keys: tuple = ("stem", "locator", "label")) -> Optional[_Choice]:
+    """`{options, answer(s), stem|locator|label, tail}` → `_Choice`。"""
+    answers = node.get("answers")
+    if answers is None:
+        answers = node.get("answer")
+    stem = next((node[k] for k in stem_keys if node.get(k)), "")
+    return _choice(node.get("options"), answers, node=node, stem=stem, tail=node.get("tail"))
+
+
+def _choices_in(seq: Any) -> list[_Choice]:
+    if isinstance(seq, Mapping):
+        seq = [seq]
+    if not isinstance(seq, (list, tuple)):
+        return []
+    found = (_choice_of(n) for n in seq if isinstance(n, Mapping) and n.get("options"))
+    return [c for c in found if c]
+
+
+def _as_text(value: Any) -> str:
+    """儲存格原文。
+
+    ⛔ 絕不可以 `str()` 一個 mapping 或 list：印出來的是 Python 的 repr，裡面帶著
+       `'answer': [1, 3]` —— 答案跟題目一起印給學生（L0004），或是整串
+       `['1.小美看見…', '2.阿哲…']` 連方括號引號都在畫面上（L0167／L0168／L0169）。
+       list 本來就是一行一題，用換行接起來就是它該有的樣子。
+    """
+    if value is None:
+        return ""
+    if isinstance(value, Mapping):
+        return _render_node(value)
+    if isinstance(value, (list, tuple)):
+        return "\n".join(_as_text(v) for v in value)
+    return str(value)
+
+
+def _blank_list(blanks: Any) -> list[Mapping]:
+    if isinstance(blanks, Mapping):
+        blanks = [blanks]
+    return [b for b in (blanks or []) if isinstance(b, Mapping)]
+
+
+# 「表格內【】請填入(>、＝或<)」：這個【】是在說「空格」，不是空格（L0124）
+_GAP_MENTION_RE = re.compile(r"【([\s　]*)】(?=請填)")
+
+
+def _mark_printed(text: str) -> str:
+    return _PRINTED_BRACKET_RE.sub(
+        lambda m: m.group(0) if any(w in m.group(1) for w in _INSTRUCTION_WORDS)
+        else f"〖{m.group(1)}〗", text)
+
+
+def _split_blanks(blanks: Any) -> tuple[list[str], list[_Choice]]:
+    """`blanks` 裡有的是填空答案，有的其實是選擇題（L0034／L0072 帶 `options`）。"""
+    texts: list[str] = []
+    choices: list[_Choice] = []
+    for b in _blank_list(blanks):
+        if b.get("options"):
+            picked = _choice(b["options"], b.get("choice_index"))
+            if picked:
+                choices.append(picked)
+            continue
+        answer = str(b.get("answer", "")).strip()
+        if answer:
+            texts.append(answer)
+    return texts, choices
+
+
+def _printed_group_re(options: list[str]) -> re.Pattern:
+    """這組選項「印在句子裡」的樣子：`（①甲　□②乙）`、`【☑①甲 □②乙】`、`□①甲 ②乙`。"""
+    body = r"[\s　]*".join(
+        rf"[□☑■☐]?[\s　]*[{_CIRCLED}][\s　]*{re.escape(o)}" for o in options)
+    return re.compile(rf"(?P<open>[（(【][\s　]*)?{body}(?P<close>[\s　]*[)）】])?")
+
+
+def _place_printed(text: str, choice: _Choice, token: str) -> tuple[str, bool]:
+    """選項已經印在句子裡 → 原地換成可以點的那一種，不要在句尾再接一份。"""
+    m = _printed_group_re(choice.options).search(text)
+    if not m:
+        return text, False
+    start, end = m.span()
+    if not (m.group("open") and m.group("close")):
+        # 只有一邊有括號代表那個括號屬於句子，不屬於這組選項
+        start = m.end("open") if m.group("open") else start
+        end = m.start("close") if m.group("close") else end
+    if choice.multi:
+        return re.sub(r"\n[\s　]*\n", "\n", text[:start] + text[end:]).strip("\n"), True
+    return text[:start] + token + text[end:], True
+
+
+def _place_inline(text: str, choice: _Choice, token: str, n_text_blanks: int) -> Optional[str]:
+    """把單選放回句子裡它該在的位置；放不進去回 None（呼叫端改成自成一行）。"""
+    stem = re.split(r"【[^】]*】", choice.stem)[0].strip()
+    if stem:
+        pos = text.find(stem)
+        if pos < 0:
+            sep = "\n" if text.strip() else ""
+            return f"{text}{sep}{stem}{token}{choice.tail}"
+        end = pos + len(stem)
+        # 「…佳恩（」這種 stem 連左括號一起抄，空格從那個括號算起
+        at = end - 1 if stem[-1] in "（(" else end
+        gap = _GAP_RE.match(text, at) or re.compile(rf"[\s　]*(?:{_GAP})").match(text, end)
+        if gap:
+            return text[:gap.start()] + token + text[gap.end():]
+        rest = text[end:]
+        tail = "" if rest.startswith(choice.tail) else choice.tail
+        return text[:end] + token + tail + rest
+    # 「一定是因為有著：⏎的童年。」：選項印在兩行中間（L0084）
+    text = re.sub(r"：\n(?=的)", "：（　）", text, count=1)
+    # 沒說在哪裡：圓括號的空格是留給選擇題的，方括號是填空。
+    gap = _PAREN_GAP_RE.search(text)
+    if gap is None:
+        gaps = list(_GAP_RE.finditer(text))
+        gap = gaps[-1] if len(gaps) > n_text_blanks else None
+    if gap is not None:
+        return text[:gap.start()] + token + text[gap.end():]
+    if choice.tail:
+        return text + token + choice.tail
+    return None
+
+
+def _has_sentence(text: str, choice: _Choice) -> bool:
+    if choice.stem or choice.tail:
+        return True
+    rest = _GAP_RE.sub("", _printed_group_re(choice.options).sub("", text))
+    return bool(re.sub(r"[（(][^（()）]*[)）]|[\s　]", "", rest))
+
+
+def _join_tail(text: str, tail: str) -> str:
+    """句子後面還有一段。接著講的（「，必須動手術。」）直接接，另起一段的換行。"""
+    if not tail:
+        return text
+    if not text:
+        return tail
+    return text + tail if _is_continuation(text, tail) else f"{text}\n{tail}"
+
+
+_OPTION_LINE_RE = re.compile(rf"(?:^|\n)[□☑]?[{_CIRCLED}][^\n]*$")
+
+
+def _is_continuation(text: str, tail: str) -> bool:
+    if _OPTION_LINE_RE.search(text):
+        return False        # 上一行是選項，結語黏上去會變成最後一個選項的一部分（L0122）
+    before = re.sub(rf"(?:【[^】]*】|{_TOKEN})$", "", text.rstrip())
+    return tail[0] in _CONTINUES or (bool(before) and before[-1] not in _SENTENCE_END)
+
+
+def _compose_cell(value: Any, blanks: Any = None, choices: Optional[list[_Choice]] = None,
+                  *, tail: Any = "", tail_blanks: Any = None) -> str:
+    """句子＋填空＋選擇題 → 一格文字。答案與選項放回它們在句子裡的位置。"""
+    text = _GAP_MENTION_RE.sub(r"〖\1〗", _as_text(value))
+    answers, from_blanks = _split_blanks(blanks)
+    pending = from_blanks + list(choices or [])
+    if answers and len(_GAP_RE.findall(text)) >= len(answers):
+        # 空格數已經對得上答案，剩下那些有字的 【…】 就是印好的（L0151「【查核】與【檢驗】」）
+        text = _mark_printed(text)
+
+    def token(c: _Choice) -> str:
+        return f"\ue000{pending.index(c)}\ue001"
+
+    own_lines: list[str] = []
+    waiting: list[_Choice] = []
+    # 整格只有一題選擇、沒有句子可以放 → 自成一行，畫成勾選清單
+    bare = len(pending) == 1 and not answers and not str(tail or "").strip() \
+        and not _has_sentence(text, pending[0])
+    for c in pending:
+        text, printed = _place_printed(text, c, "" if bare else token(c))
+        if printed and bare and not c.multi:
+            own_lines.append(c.notation())
+            continue
+        if printed and c.multi:
+            own_lines.append(c.notation())
+        elif not printed:
+            waiting.append(c)
+    says_multi = any(w in text for w in _MULTI_WORDS) and not any(w in text for w in _SINGLE_WORDS)
+    for c in waiting:
+        placed = None
+        if bare:
+            text = _GAP_RE.sub("", text)
+        elif not c.multi and (c.stem or not says_multi):
+            placed = _place_inline(text, c, token(c), len(answers))
+        if placed is None:
+            if c.multi and len(_GAP_RE.findall(text)) > len(answers):
+                # 「給人【　】的感覺。(請打勾，複選)」：那一格用勾的回答，不是用寫的
+                text = _drop_last_gap(text)
+            own_lines.append(c.notation())
+        else:
+            text = placed
+
+    text = _fill_gaps(text, answers)
+    extra = str(tail or "").strip()
+    if extra:
+        extra = _fill_gaps(extra, _split_blanks(tail_blanks)[0])
+    if extra and own_lines and not _is_continuation(text, extra):
+        # 選項屬於前半段，不可以跑到結語後面去
+        text = "\n".join([text, *own_lines])
+        own_lines = []
+    text = _join_tail(text, extra)
+    if own_lines:
+        text = "\n".join(t for t in (text, *own_lines) if t.strip())
+    return _TOKEN_RE.sub(lambda m: pending[int(m.group(1))].inline(), text)
+
+
+def _drop_last_gap(text: str) -> str:
+    gap = list(_GAP_RE.finditer(text))[-1]
+    return f"{text[:gap.start()]}＿＿＿{text[gap.end():]}"
+
+
+def _fill_gaps(text: str, answers: list[str]) -> str:
+    """答案由左到右填回空格。
+
+    多出來的空格留著（沒答案的空格是內容缺口，不是可以編的東西）；
+    多出來的答案接在後面，因為丟掉它等於靜靜弄丟資料。
+    """
+    if not answers:
+        return text
+    if not text or set(text) <= _PLACEHOLDER:
+        return "".join(f"{_BLANK_OPEN}{a}{_BLANK_CLOSE}" for a in answers)
+    remaining = list(answers)
+
+    def take(m: re.Match) -> str:
+        return f"{_BLANK_OPEN}{remaining.pop(0)}{_BLANK_CLOSE}" if remaining else m.group(0)
+
+    gap = _BOX_GAP_RE if "□內請填" in text else _GAP_RE
+    out = gap.sub(take, text)
+    return out + "".join(f"{_BLANK_OPEN}{a}{_BLANK_CLOSE}" for a in remaining)
 
 
 def _render_cell(text: Any, blanks: Optional[list]) -> str:
-    """One table cell: the authored text with its blanks' answers put back in place.
-
-    "In place" is the whole point. The cell text carries the gaps the teacher wrote
-    as runs of underscores — 「需要驚人的__與__」 — and the answers belong inside
-    them. Appending instead put every answer at the end of the sentence
-    (「需要驚人的__與__。【記憶力】【反應力】」), which reads as the answer key
-    printed under the question: the student sees both the gap and what fills it,
-    and the gap is no longer answerable.
-    """
-    # ⛔ 絕不可以 str() 一個 mapping。有些課把整個小題寫進儲存格
-    #    （L0004 的「感受」欄），`str()` 出來的是 Python 的 repr，而 repr 裡帶著
-    #    `'answer': [1, 3]` —— **答案跟題目一起印給學生**。route 的消毒
-    #    (`_strip_blank_answers`) 只認 `【…】`，對 repr 完全無效：挖掉空格之後
-    #    答案還原封不動留在後面那半截，反而更醒目。
+    """只有句子跟填空的格子。"""
     if isinstance(text, Mapping):
-        return _render_mapping_cell(text, blanks)
+        return _render_node(text, blanks)
+    return _compose_cell(text, blanks)
 
-    # ⛔ 同理，也不可以 str() 一個 list。有幾課把編號小題寫成 list[str]
-    #    （L0167／L0168／L0169 的「內容」欄），`str()` 出來是 Python 的 list repr ——
-    #    學生看到的是 `['1.小美看見…', '2.阿哲…']`，連方括號和引號都在畫面上。
-    #    這些本來就是一行一題，用換行接起來就是它們該有的樣子。
-    if isinstance(text, (list, tuple)):
-        s = "\n".join(
-            _render_cell(item, None) if isinstance(item, (Mapping, list, tuple))
-            else ("" if item is None else str(item))
-            for item in text
-        )
-    else:
-        s = "" if text is None else str(text)
-    answers = [
-        str(b.get("answer", "")).strip()
-        for b in (blanks or [])
-        if isinstance(b, dict) and str(b.get("answer", "")).strip()
-    ]
+
+def _compose_label(label: Any, blanks: Any = None) -> str:
+    """列名。答案一定要走 `label_blanks`（I-4）；沒登記的 【…】 是印好的字。"""
+    text = "" if label is None else str(label).strip()
+    answers = _split_blanks(blanks)[0]
     if not answers:
-        return s
-
-    def wrap(a: str) -> str:
-        return f"{_BLANK_OPEN}{a}{_BLANK_CLOSE}"
-
-    # A cell that is nothing but a placeholder IS the blank.
-    if not s or set(s) <= _PLACEHOLDER:
-        return "".join(wrap(a) for a in answers)
-
-    # Substitute answers into the underscore runs, left to right. Extra gaps keep
-    # their underscores (an unanswered gap is a content gap, not something to
-    # invent); extra answers append, because dropping one would lose data silently.
-    remaining = list(answers)
-
-    def take(_match) -> str:
-        return wrap(remaining.pop(0)) if remaining else _match.group(0)
-
-    out = _GAP_RE.sub(take, s)
-    return out + "".join(wrap(a) for a in remaining)
+        return _mark_printed(text)
+    return _fill_gaps(text, answers)
 
 
-def _render_mapping_cell(node: Mapping, blanks: Optional[list] = None) -> str:
-    """一整個小題被寫進單一儲存格時，照它的欄位渲染 —— 而不是印出它的 repr。
+# 一個節點的本文可能叫這幾個名字；`problem／solution／result` 是 L0012 把一格拆三句。
+_BODY_KEYS = ("value", "template")
+_SPLIT_BODY_KEYS = ("problem", "solution", "result")
 
-    欄位對應跟 `_flatten_items` 完全一致（那條路已經這樣接了）：
-        value / template / instruction → 這一格的文字
-        blanks                          → 【答案】填回文字裡的空格
-        options (+ answer / answers)    → `□①…②…` 記法，答案不加 □
 
-    這裡**不會**印出 `answer` 這個欄位本身；答案只以「哪個選項沒有 □」和
-    「填回 `【…】`」兩種既有記法表達，兩種下游的消毒都認得。
-    """
-    base = node.get("value")
-    if base is None:
-        base = node.get("template")
-    if base is None:
-        base = node.get("instruction")
+def _node_body(node: Mapping) -> Any:
+    for key in _BODY_KEYS:
+        if node.get(key) is not None:
+            return node[key]
+    parts = [str(node[k]).strip() for k in _SPLIT_BODY_KEYS if node.get(k)]
+    return "\n".join(parts) if parts else None
 
-    inner = node.get("blanks")
-    rendered = _render_cell(base, inner if inner is not None else blanks)
 
+def _node_choices(node: Mapping) -> list[_Choice]:
+    """掛在這個節點上的每一組選項，照原稿順序。"""
+    out: list[_Choice] = []
     if node.get("options"):
-        choice = _render_choice_cell(node)
-        return f"{rendered}\n{choice}" if str(rendered).strip() else choice
-    return rendered
+        own = _choice_of(node, stem_keys=())
+        if own:
+            own.tail = ""        # 節點的 `tail` 是整格的結語，由 `_compose_cell` 處理
+            out.append(own)
+    out += _choices_in(node.get("inline_choices"))
+    out += _choices_in(node.get("sub_items"))
+    out += _choices_in(node.get("sub_questions"))
+    out += _choices_in(node.get("tail_question"))
+    return out
+
+
+def _render_node(node: Mapping, blanks: Any = None, *, with_tail: bool = True) -> str:
+    """`{prompt, value, instruction, blanks, options…, tail}` → 一格文字。
+
+    ⛔ 不會印出 `answer` 本身。答案只以「哪個選項沒有 □」和「【…】」兩種記法表達，
+       下游的消毒兩種都認得。
+    """
+    body = _as_text(_node_body(node))
+    instruction = str(node.get("instruction") or "").strip()
+    if instruction and instruction not in body:
+        body = f"{body}\n{instruction}" if body and instruction[0] == "※" else f"{body}{instruction}"
+    inner = node.get("blanks")
+    choices = _node_choices(node)
+    tail = str(node.get("tail") or "").strip() if with_tail else ""
+    n_gaps = len(_GAP_RE.findall(body))
+    if tail and len(choices) == 1 and not choices[0].multi and not choices[0].stem \
+            and n_gaps <= len(_split_blanks(inner)[0]):
+        # 「罹患了（骨癌／咽喉癌），必須動手術。」—— 選項夾在本文與結語中間
+        body += "（　）"
+    ordered = _ordering_question(node, body)
+    if ordered:
+        body, inner, choices = ordered
+    if node.get("sub_table"):
+        rendered = _compose_cell(body, inner if inner is not None else blanks, choices)
+        rendered += _sub_table_lines(node["sub_table"])
+        if tail:
+            rendered += "\n" + _compose_cell(tail, _tail_blanks(node))
+    else:
+        rendered = _compose_cell(body, inner if inner is not None else blanks, choices,
+                                 tail=tail, tail_blanks=_tail_blanks(node))
+    return _with_prompt(node, rendered)
+
+
+def _ordering_question(node: Mapping, body: str) -> Optional[tuple[str, list[dict], list]]:
+    """排序題：「首先做【　】，接著是【　】…」，空格裡填的是選項代號（L0041）。
+
+    `answers` 有順序，當成複選題的話每個選項都「對」，順序就不見了。
+    """
+    answers, items = node.get("answers"), _option_items(node.get("options"))
+    if not isinstance(answers, list) or len(answers) < 2 or node.get("blanks") \
+            or len(_GAP_RE.findall(body)) != len(answers):
+        return None
+    listing = "\n".join(f"{k}.{t}" for k, t in items)
+    return f"{body}\n{listing}", [{"answer": str(a)} for a in answers], []
+
+
+def _tail_blanks(node: Mapping) -> Any:
+    return node.get("tail_blanks") if node.get("tail_blanks") is not None else node.get("tail_blank")
+
+
+def _sub_table_lines(table: Any) -> str:
+    """格子裡的比大小小表（L0124）：每列「成分：左【＞】右」。"""
+    if not isinstance(table, Mapping):
+        return ""
+    head = next((str(c) for c in (table.get("columns") or [])), "")
+    lines = []
+    for r in table.get("rows") or []:
+        if isinstance(r, Mapping) and r.get("answer") is not None:
+            name = str(r.get(head) or "").strip()
+            lines.append(f"{name}：{r.get('左', '')}{_BLANK_OPEN}{r['answer']}{_BLANK_CLOSE}{r.get('右', '')}")
+    return "".join(f"\n{line}" for line in lines)
+
+
+def _render_choice_cell(question: Mapping) -> str:
+    """只有選項、沒有句子的格子。"""
+    c = _choice_of(question, stem_keys=())
+    return c.notation() if c else ""
 
 
 def _text_only(value: Any) -> str:
@@ -207,199 +558,133 @@ def _with_prompt(node: Any, rendered: Any) -> Any:
 
 
 def _flatten_items(items: list) -> list[dict]:
-    """`items[]`（可能還有 `sub_items[]`）攤平成 `sub_rows` 的形狀。
+    """`items[]`（可能還有 `sub_items[]`）攤平成 `[{sub_label, template}]`。
 
     原始 list-of-lists 只有兩層（區段 → 子項），沒有第三層。抽取到的第三層
     （L0003「天空的變化」底下還有兩個小項）用序號帶進子項標籤保留層級關係，
     而不是丟掉 —— 丟掉的話畫面上會少兩個空格，而且不會有人發現。
+
+    回傳的 `template` 已經組好了（答案與選項都在裡面），`blanks` 一律是 None。
     """
     out: list[dict] = []
+
+    def add(label: str, text: str) -> None:
+        out.append({"sub_label": label, "template": text, "blanks": None})
+
     for item in items:
         if not isinstance(item, dict):
             continue
-        # `label` 放在最後：現行規格（skill §⑥.55b）叫抽取者用 `label` 寫子項名字，
-        # 但這裡原本只讀 `sub_label`/`index` —— 於是照規格寫的每一課，子項名字
-        # 都渲染成空字串（2026-08-18 實測 63 課、365 個），畫面上整欄空白而且不報錯。
-        # 擺最後是為了對既有兩種寫法零影響：全庫沒有任何子項同時帶 `label` 和
-        # `sub_label`/`index`，所以順序其實是惰性的，但寫在最後能讓這件事一眼看出來。
-        label = str(
-            item.get("sub_label") or item.get("index") or item.get("label") or ""
-        ).strip()
+        label, blanks = _item_label(item)
+        item = {**item, "blanks": blanks}
         subs = item.get("sub_items")
-        # ⚠️ 先判「這些 sub_items 是不是句子中間的行內選擇」——
-        # 是的話**不可以展開成獨立子列**。它們沒有自己的句子，展開後學生看到
-        # 「結果-1 □贏了 □輸了」「結果-2 □贏得 □失去」，不知道對應母句的哪個空格。
-        # 2026-08-19 我就是這樣做的，Young：「結果1 2 感覺你沒有認真做？」
-        # 一般的 sub_items（各自帶 value / template）照舊展開。
-        if _inline_choices(item):
-            base = str(item.get("value") or item.get("template") or "").strip()
-            out.append({
-                "sub_label": label,
-                "template": _with_prompt(item, _sentence_with_inline_choices(base, item)),
-                "blanks": None,
-            })
+        if isinstance(item.get("table_rows"), list):
+            out.extend(_table_rows_to_items(label, item))
             continue
-        if isinstance(subs, list) and subs:
-            head = str(item.get("value") or item.get("template") or "").strip()
-            for sub in subs:
-                if not isinstance(sub, dict):
-                    continue
-                inner = str(sub.get("index") or "").strip()
-                tpl = sub.get("value") if sub.get("value") is not None else sub.get("template")
-                # 行內選擇的子項只有 `options`，沒有 value —— 直接展開的話
-                # template 是 None，那一格什麼都沒有。母項的句子寫著
-                # 「結果，小戴（　）球賽」加上「單選，請打勾」，但沒有東西可以勾。
-                if tpl is None and sub.get("options"):
-                    tpl = _render_choice_cell(sub)
-                out.append({
-                    "sub_label": f"{label}-{inner}" if inner else label,
-                    "template": tpl,
-                    "blanks": sub.get("blanks"),
-                })
-            head = _with_prompt(item, head)
+        # 帶 `options` 的 sub_items 是句子中間的行內選擇，`_render_node` 會放回句子裡，
+        # **不可以展開成獨立子列** —— 展開後學生看到「結果-1 □贏了 □輸了」，
+        # 不知道對應母句的哪個空格（2026-08-19，Young：「你沒有認真做？」）。
+        plain = [s for s in (subs or []) if isinstance(s, dict) and not s.get("options")] \
+            if isinstance(subs, list) else []
+        if plain:
+            head = _with_prompt(item, _as_text(_node_body(item)).strip())
             if head:
                 # 母項自己的文字（「天空的變化」）當第一個子項，不然那句話會消失。
-                # 母項只有 `prompt` 沒有 value 時，`_with_prompt` 會讓 head 變成題幹本身，
-                # 一樣要插進去 —— 不然那句題幹沒有任何位置可以出現。
-                out.insert(len(out) - len(subs), {"sub_label": label, "template": head, "blanks": None})
+                add(label, head)
+            for sub in plain:
+                inner = str(sub.get("index") or "").strip()
+                add(f"{label}-{inner}" if inner else label, _render_node(sub))
             continue
-        # ⚠️ 帶 `options` 的小題要轉成 `□①…` 記法，不然它只是一段純文字：
-        #    畫得出來、但**學生點不了**，而 interaction_profile 也看不到它
-        #    （checkbox_count 掉成 0，整課被判成 display_only）。
-        #    答案在 `answer`／`answers`，來源是紅色 ☑（圖形層），文字流沒有。
-        if item.get("options"):
-            base = str(item.get("value") or item.get("template") or "").strip()
-            rendered = _render_choice_cell(item)
-            out.append({
-                "sub_label": label,
-                "template": _with_prompt(item, f"{base}\n{rendered}" if base else rendered),
-                "blanks": None,
-            })
-            continue
-
-        tpl = item.get("template") if item.get("template") is not None else item.get("value")
-        blanks = item.get("blanks")
-        if str(item.get("prompt") or "").strip():
-            # 帶題幹的要先渲染（答案填回空格）再接題幹，否則答案會落到題幹的空格裡
-            tpl, blanks = _with_prompt(item, _render_cell(tpl, blanks)), None
-        out.append({"sub_label": label, "template": tpl, "blanks": blanks})
+        add(label, _render_node(item))
     return out
 
 
-def _sentence_with_inline_choices(sentence: str, node: Any) -> str:
-    """句子 + 每個空格自己的選項，標明對應哪一個空格。
+def _label_and_blanks(text: Any, node: Mapping) -> tuple[str, Any]:
+    """`(填好答案的標籤, 剩給內容用的 blanks)`。"""
+    blanks = node.get("blanks")
+    if node.get("label_blanks"):
+        return _compose_label(text, node["label_blanks"]), blanks
+    label = _compose_label(text)
+    n_label = len(_GAP_RE.findall(label))
+    listed = _blank_list(blanks)
+    if n_label and len(listed) >= n_label + len(_GAP_RE.findall(_as_text(_node_body(node)))):
+        # 「嗜好：【　】」「【　】學」：答案記在這一列的 `blanks`，但空格在標籤裡
+        # （L0163、L0032、L0090）。不分的話答案會被接到內容後面，標籤那格沒有答案。
+        label = _fill_gaps(label, _split_blanks(listed[:n_label])[0])
+        blanks = listed[n_label:]
+    return label, blanks
 
-    來源是一句話中間有兩個以上的「（　）」，各配一組選項：
 
-        結果，小戴（　）球賽，卻（　）全國人民的尊敬。
-                    ↑ 贏了/輸了      ↑ 贏得/失去
+def _item_label(item: Mapping) -> tuple[str, Any]:
+    # `label` 放在最後：現行規格（skill §⑥.55b）叫抽取者用 `label` 寫子項名字，
+    # 但這裡原本只讀 `sub_label`/`index` —— 於是照規格寫的每一課，子項名字
+    # 都渲染成空字串（63 課、365 個），畫面上整欄空白而且不報錯。
+    label, blanks = _label_and_blanks(
+        item.get("sub_label") or item.get("index") or item.get("label") or "", item)
+    # L0138 同一個小題兩隊各一格，隊名在 `team`；不帶的話兩列標籤一模一樣
+    team = str(item.get("team") or "").strip()
+    return (f"{label}\n{team}" if team else label), blanks
 
-    ⚠️ 2026-08-19 我一度把它展開成「結果-1」「結果-2」兩個獨立列，
-    讓門變綠。學生看到的是一個空的填空、底下兩組不知道對應哪個空格的選項 ——
-    Young：「結果1 2 感覺你沒有認真做？他是單選嗎？還是填充？」
-    **比原本什麼都不顯示更難懂。** 那是為了讓斷言過而做出的形狀。
 
-    句子留在同一列，每組選項標「第 N 個空格」，學生看得出對應關係。
-    沒有標的話，兩組長得一樣的選項（贏了/輸了 vs 贏得/失去）根本分不出誰是誰。
-    """
-    groups = _inline_choices(node)
-    if not groups:
-        return sentence
-    lines = [sentence] if sentence else []
-    for i, g in enumerate(groups, 1):
-        rendered = _render_choice_cell(g)
-        if not rendered:
+def _table_rows_to_items(label: str, item: Mapping) -> list[dict]:
+    """格子裡的小表（L0144：1936 年 vs 2013 年的設備）→ 每列一個子項。"""
+    cols = [str(c) for c in (item.get("table_columns") or [])]
+    if not cols:
+        return []
+    out = [{"sub_label": label, "template": "／".join(cols[1:]), "blanks": None}]
+    for r in item["table_rows"]:
+        if not isinstance(r, Mapping):
             continue
-        # ⚠️ 序號要指「句子裡的第幾個空格」，不是「這是第幾組選項」。
-        # 一格同時有填空與選擇題時兩者不同：L0102 的句子是「填空、選擇、選擇」，
-        # 照出現順序標會變成第一、第二 —— 下游按序號放，兩組「吸/吃」就落錯格
-        # （#2785）。來源的 `locator` 欄位就是為了講清楚這件事。
-        slot = _slot_of(sentence, g, fallback=i)
-        lines.append(f"第{_CN_ORDINAL[slot] if slot < len(_CN_ORDINAL) else slot}個空格：{rendered}")
-    return "\n".join(lines)
+        cells = [f"{c}：{_compose_cell(r.get(c), r.get(f'{c}_blanks'))}" for c in cols[1:] if r.get(c)]
+        out.append({"sub_label": _compose_label(r.get(cols[0]), r.get(f"{cols[0]}_blanks")),
+                    "template": "\n".join(cells), "blanks": None})
+    return out
 
 
-def _slot_of(sentence: str, group: dict, *, fallback: int) -> int:
-    """這組選項對應句子裡的第幾個空格（1-based）。
-
-    來源用 `locator` 指出所在的片段（例：「電子煙是【…】到肺裡的」）。
-    把 locator 裡的空格記號去掉當前綴去比對，數它前面有幾個空格。
-    找不到 locator 就退回出現順序 —— 那是舊行為，對「每個空格都是選擇題」的
-    格子本來就正確。
-    """
-    loc = str(group.get("locator") or "").strip()
-    if not loc or not sentence:
-        return fallback
-    head = re.split(r"【[^】]*】", loc)[0].strip()
-    if not head:
-        return fallback
-    pos = sentence.find(head)
-    if pos < 0:
-        return fallback
-    return len(re.findall(r"【[^】]*】", sentence[:pos])) + 1
-
-
-_CN_ORDINAL = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]
+def _matching_to_items(matching: Any) -> list[dict]:
+    """連連看 → 左邊每一項各一題單選，選項是右邊那一欄。"""
+    if not isinstance(matching, Mapping):
+        return []
+    left, right = _option_items(matching.get("left")), matching.get("right")
+    answer = matching.get("answer")
+    if not left or not right or not isinstance(answer, Mapping):
+        return []
+    picked = {str(k).strip(): v for k, v in answer.items()}
+    head = "　".join(str(matching.get(k) or "").strip() for k in ("left_header", "right_header"))
+    out = [{"sub_label": "", "template": f"{str(matching.get('instruction') or '').strip()}\n{head}".strip(),
+            "blanks": None}]
+    for key, text in left:
+        c = _choice(right, picked.get(key))
+        if c:
+            out.append({"sub_label": key, "template": f"{text}(單選)\n{c.notation()}", "blanks": None})
+    return out
 
 
-def _options_as_list(options: Any) -> list[str]:
-    """選項 → 純文字清單，順序穩定。
-
-    來源有兩種寫法：`{1: '贏了', 2: '輸了'}`（dict）與 `['贏了','輸了']`（list）。
-    dict 依鍵排序，因為那個鍵就是學習單上印的編號。
-    """
-    if isinstance(options, dict):
-        return [str(v) for _, v in sorted(options.items(), key=lambda kv: str(kv[0]))]
-    if isinstance(options, list):
-        return [str(v) for v in options]
-    return []
+# 欄位表裡「不是一欄內容」的鍵：旁掛資料、抽取註記。
+_SIDECAR_SUFFIXES = ("_blanks", "_blank", "_choices", "_multi_answer", "_options", "_answer",
+                     "_answers", "_sub_items", "_items", "_sub_questions", "_free_answer",
+                     "_colspan", "_source_text", "note")
+_ROW_META_KEYS = ("blanks", "items", "sub_rows", "sub_items", "tail", "tail_blank",
+                  "subheader", "answer_carrier", "options", "answer", "answers", "select", "value")
 
 
-def _inline_choices(node: Any) -> list[dict]:
-    """句子中間那些「（　）」各自的選項。
-
-    同一件事有兩個欄名：`sub_items`（L0011）與 `inline_choices`（L0102）。
-    只認一個，另一個那批課就會顯示「單選，請打勾」但沒有東西可以勾。
-    """
-    for key in ("inline_choices", "sub_items"):
-        v = node.get(key)
-        if isinstance(v, list) and any(isinstance(c, dict) and c.get("options") for c in v):
-            return [c for c in v if isinstance(c, dict) and c.get("options")]
-    return []
-
-
-def _render_choice_cell(question: dict) -> str:
-    """選擇題 → 原始形式的 `□①…②…`。
-
-    `parse_checkbox_options` 的規則是「有 □ 的是誘答，沒 □ 的是答案」，所以答案不加
-    □、其餘加。答案欄位兩種都收：`answer`（單選）與 `answers`（複選）。
-
-    ⚠️ 全部選項都是答案時，這個記法表達不了「這是選擇題」（沒有任何 □ → 偵測器
-    不會觸發），那一列會退成 display。內容還在、只是不能作答 —— 記在 PRD TODO，
-    不在這裡用假的 □ 硬湊，那會把正確選項標成誘答。
-    """
-    options = question.get("options") or {}
-    items = (sorted(options.items(), key=lambda kv: str(kv[0]))
-             if isinstance(options, dict) else list(enumerate(options, 1)))
-    # 兩個欄名、兩種形狀都要收：`answer: 2`、`answer: [1, 3]`、`answers: [1, 3]`。
-    # 少收一種的後果是「一個選項都不算答案」→ 全部加 □ → 整列退成 display，
-    # 而且不會報錯（`{str(a) for a in 1}` 則會直接 TypeError）。
-    answers = question.get("answers")
+def _column_choices(row: dict, key: str, *, is_last: bool) -> list[_Choice]:
+    """這一欄掛著的每一組選項。"""
+    out: list[_Choice] = []
+    options = _sidecar(row, key, "_options", is_last=is_last)
+    # 規格（skill §⑥.55b）寫的是 `{欄名}_answer` / `{欄名}_answers`；`_answers` 這個
+    # suffix 的單數退路（見 `_sidecar`）順帶把 `_answer` 也收進來。
+    answers = _sidecar(row, key, "_answers", is_last=is_last)
     if answers is None:
-        answers = question.get("answer")
-    if answers is None:
-        answers = []
-    elif not isinstance(answers, (list, tuple, set)):
-        answers = [answers]
-    correct = {str(a).strip() for a in answers}
-
-    marks = "①②③④⑤⑥⑦⑧⑨⑩"
-    out = []
-    for i, (key, text) in enumerate(items):
-        mark = marks[i] if i < len(marks) else f"({i + 1})"
-        is_answer = str(key).strip() in correct or str(i + 1) in correct
-        out.append(f"{'' if is_answer else '□'}{mark}{text}")
-    return " ".join(out)
+        answers = _sidecar(row, key, "_multi_answer", is_last=is_last)
+    if not options and _answer_keys(answers) and isinstance(row.get(key), str):
+        # 選項只印在本文裡、沒有另外列（L0174「①自責…②認為…③覺得…」）
+        options = re.findall(rf"^[\s　]*[□☑■]?[{_CIRCLED}][\s　]*(.+?)[\s　]*$", row[key], re.M)
+    c = _choice(options, answers)
+    if c:
+        out.append(c)
+    for suffix in ("_choices", "_sub_items", "_items", "_sub_questions"):
+        out += _choices_in(_sidecar(row, key, suffix, is_last=is_last))
+    return out
 
 
 def _columns_to_structure_table(kp: dict) -> Optional[list[list[str]]]:
@@ -426,12 +711,8 @@ def _columns_to_structure_table(kp: dict) -> Optional[list[list[str]]]:
         return None
 
     out: list[list[str]] = []
-    title = str(kp.get("title") or "").strip()
-    if title:
-        out.append([title])
-
-    head, rest = columns[0], columns[1:]
-
+    head = columns[0]
+    rest: list[tuple[str, str]] = [(c, c) for c in columns[1:]]      # (row 的鍵, 顯示的欄名)
     # ⚠️ `columns` 的名字不一定對得上 row 的 key。L0004 的 columns 是中文
     #    （段落／事件／感受），row 的 key 卻是英文（paragraph／event／feeling）——
     #    照名字查一個都查不到，整張表變成空的，而且**不會報錯**。
@@ -444,103 +725,176 @@ def _columns_to_structure_table(kp: dict) -> Optional[list[list[str]]]:
                                                         "_multi_answer", "_options"))
                 and k not in ("blanks", "items", "sub_rows", "sub_items", "tail", "tail_blank")]
         if len(keys) >= 2:
-            head, rest = keys[0], keys[1:]
+            head = keys[0]
             # 顯示用的欄名還是照 columns（那是教材印的），只有取值改用實際 key
-            rest = list(zip(rest, columns[1:] + rest[len(columns) - 1:]))
+            rest = list(zip(keys[1:], columns[1:] + keys[len(columns):]))
+    known = {head, *(k for k, _ in rest)}
+    bank = kp.get("option_bank")
 
     for row in rows_in:
         if not isinstance(row, dict):
             continue
-        # ⚠️ 第一欄**不填答案**，即使抽取到了。
-        #    第一欄在原始形式裡是「區段標題」，而消毒（把答案換回空格再給學生）只走
-        #    value 不走區段標題 —— 填進去的話學生直接看到答案。
-        #    2026-08-17 preview 實測：填了之後 文-L6 的第一格印出「【起因】/案由」。
-        #    答案仍留在 keypoints.yml 裡，教師端要用再取。
-        cells = [_text_only(row.get(head))]
-        for i, entry in enumerate(rest):
-            key, shown = entry if isinstance(entry, tuple) else (entry, entry)
+        # 第一欄是「區段標題」。答案可以填進來：學生端的消毒現在也走區段標題
+        # （`_sanitize_structure_for_client`）。以前沒走，2026-08-17 preview 實測
+        # 文-L6 的第一格印出「【起因】/案由」，只好整欄不填 —— 代價是那一格
+        # 變成看得到、填不了的空格。
+        cells = [_head_cell(row, head)]
+        if _node_body(row) is not None and not any(k in row for k, _ in rest):
+            # 橫跨整列的那一格寫在 `value`（L0004「統整」）
+            out.append([cells[0], _render_node(row)])
+            continue
+        # 有些列多一欄、沒寫進 `columns`（L0178 的「子題：林詩翔」）
+        extra = [(k, k) for k, v in row.items()
+                 if isinstance(k, str) and k not in known and k not in _ROW_META_KEYS
+                 and not k.endswith(_SIDECAR_SUFFIXES) and isinstance(v, str)
+                 and not k.isascii()]
+        for i, (key, shown) in enumerate([*extra, *rest]):
+            is_last = i == len(extra) + len(rest) - 1
             text = row.get(key)
-            # 欄名本身拿不到值時，答案多半掛在 `{欄名}_answer`（matrix 佈局的形狀）。
-            # 取到就**包成 `【答案】`** —— 下游 `_format_yaml_structure_table`
-            # 認得這個標記才會挖成空格。不包的話答案原封不動印在學生畫面上，
-            # 畫面顯示「已填 0 / 0 題」，學生沒得做也直接看光（#2930；全庫 28 課是 matrix）。
-            answer_here = None
-            if text is None and isinstance(key, str):
-                answer_here = row.get(f"{key}_answer", row.get(f"{key}_answers"))
-            if text is None and answer_here is not None:
-                cells.append(str(shown))
-                opts_here = row.get(f"{key}_options")
-                if opts_here:
-                    cells.append(_render_choice_cell({"options": opts_here, "answers": answer_here}))
-                else:
-                    t = _text_only(answer_here)
-                    cells.append(f"【{t}】" if t else "【　】")
-                continue
-            if text is None:
-                continue
-            cells.append(str(shown))
-            # 一格內含多個獨立小題：`_choices`（10 處）／`_sub_items`（1 處）。
-            # 不認的話整格退成 display —— 答案印在畫面上、學生不能作答（codex 複審指出）。
-            multi = (
-                _sidecar(row, key, "_choices", is_last=(i == len(rest) - 1))
-                or _sidecar(row, key, "_sub_items", is_last=(i == len(rest) - 1))
-                or _sidecar(row, key, "_items", is_last=(i == len(rest) - 1))
-            )
-            if isinstance(multi, list) and multi:
-                parts = []
-                for sub in multi:
-                    if not isinstance(sub, Mapping):
-                        continue
-                    cell = _render_choice_cell({"options": sub.get("options"),
-                                                "answers": sub.get("answer", sub.get("answers"))})
-                    label = str(sub.get("label") or "").strip()
-                    parts.append(f"{label} {cell}".strip() if label else cell)
-                if parts:
-                    cells.append("\n".join(parts))
+            choices = _column_choices(row, key, is_last=is_last)
+            blanks = _sidecar(row, key, "_blanks", is_last=is_last)
+            answer_only = None
+            if text is None and not choices:
+                # 欄名本身拿不到值、也沒有選項時，答案多半掛在 `{欄名}_answer`
+                # （matrix 佈局）。包成 `【答案】` 才會挖成空格 —— 不包的話答案原封不動
+                # 印在學生畫面上（#2930）。
+                answer_only = row.get(f"{key}_answer", row.get(f"{key}_answers"))
+                if answer_only is None:
                     continue
-
-            opts = _sidecar(row, key, "_options", is_last=(i == len(rest) - 1))
-            if opts:
-                # 規格（skill §⑥.55b）寫的是 `{欄名}_answer` / `{欄名}_answers`；
-                # 原本只查 `_multi_answer`，於是照規格寫的課答案一律查無 →
-                # 每個選項都加 □ → 沒有任何選項是答案。`_answers` 這個 suffix
-                # 的單數退路（見 `_sidecar`）順帶把 `_answer` 也收進來。
-                answers = _sidecar(row, key, "_answers", is_last=(i == len(rest) - 1))
-                if answers is None:
-                    answers = _sidecar(row, key, "_multi_answer",
-                                       is_last=(i == len(rest) - 1))
-                cells.append(_render_choice_cell({"options": opts, "answers": answers}))
+            cells.append(shown)
+            if answer_only is not None or key.endswith(("_answer", "_answers")):
+                # 後者是 fallback 用 row 自己的 key 時，那一欄本身就是答案欄
+                t = _text_only(answer_only if answer_only is not None else text)
+                cells.append(f"【{t}】" if t else "【　】")
                 continue
             # 配對題：整份共用一組選項，收在 `option_bank`，而這一格放的是**答案代號**。
-            # 沒有這個 case 的話代號會被當純文字送出去 —— L0016 八題的 A–H 全印在
-            # 學生眼前（他們手上有印著對照表的紙本），而且整課 17 個元素都是 display，
-            # 一題都不能作答（2026-08-19 實測）。
-            # 轉成選擇題記法：選項來自 bank、這一格的代號是答案。答案之後由消毒器
-            # 擋在學生端外（`_sanitize_row_for_client` 的白名單），作答後才由
-            # `/structure/grade` 回傳 —— 那條路已經鋪好了。
-            bank = kp.get("option_bank")
+            # 當純文字送出去的話答案代號全印在學生眼前（L0016 八題的 A–H）。
             if isinstance(bank, dict) and str(text).strip() in bank:
-                cells.append(_render_choice_cell({"options": bank, "answers": str(text).strip()}))
+                cells.append(_render_choice_cell({"options": bank, "answer": str(text).strip()}))
                 continue
-            # 這一格是「答案欄」（`{欄名}_answer`）而不是印在紙上的內容時，
-            # 要包成 `【答案】` —— 下游 `_format_yaml_structure_table` 認得這個
-            # 標記才會挖成空格。不包的話答案原封不動印在學生畫面上，
-            # 而且畫面顯示「已填 0 / 0 題」，學生沒得做（#2930，全庫 28 課是 matrix）。
-            # 這一欄本身就是答案欄（fallback 用 row 自己的 key，而它排除了
-            # `_options` 卻沒排除 `_answer`）——要包成 `【答案】`，
-            # 下游 `_format_yaml_structure_table` 認得這個標記才挖成空格。
-            # 不包的話答案原封不動印在學生畫面上，而且顯示「已填 0 / 0 題」，
-            # 學生沒得做也直接看光（#2930；全庫 28 課是 matrix 佈局）。
-            if isinstance(key, str) and key.endswith(("_answer", "_answers")):
-                txt = _text_only(text)
-                cells.append(f"【{txt}】" if txt else "【　】")
+            if isinstance(text, Mapping):
+                cells.append(_render_node(text))
                 continue
-            blanks = _sidecar(row, key, "_blanks", is_last=(i == len(rest) - 1))
-            cells.append(_render_cell(text, blanks))
+            body = _as_text(text)
+            if row.get(f"{key}_free_answer"):
+                body += "【　】"          # 開放題：給一格寫，不計分（沒有標準答案）
+            cells.append(_compose_cell(body, blanks, choices))
         if len(cells) >= 3:
             out.append(cells)
-
     return out or None
+
+
+def _head_cell(row: dict, head: str) -> str:
+    value = row.get(head)
+    if isinstance(value, Mapping):
+        return _text_only(value)
+    blanks = row.get(f"{head}_blanks")
+    if blanks is None:
+        blanks = row.get(f"{head}_blank")
+    return _compose_label(value, blanks)
+
+
+def _line_row(text: Any, blanks: Any = None, label: str = "") -> list[str]:
+    """整列一句話 → `[標籤, 內容]`。「主題：【　】的關鍵」在冒號切開。"""
+    s = _fill_gaps(str(text or "").strip(), _split_blanks(blanks)[0])
+    if not label:
+        head, colon, body = s.partition("：")
+        if colon and body.strip() and "【" not in head and len(head) <= 8:
+            return [head.strip(), body.strip()]
+    return [label, s]
+
+
+def _opening_rows(kp: dict) -> list[list[str]]:
+    """標題底下、第一列之前那一行：主題／大主題。"""
+    out = []
+    for key, blanks in (("theme", "theme_blanks"), ("topic_cell", "topic_blanks")):
+        if kp.get(key):
+            out.append(_line_row(kp[key], kp.get(blanks)))
+    if kp.get("main_topic"):
+        out.append(_line_row(kp["main_topic"], label=str(kp.get("main_topic_label") or "")))
+    return out
+
+
+def _closing_rows(kp: dict) -> list[list[str]]:
+    """最後一列之後、仍屬於這張表的：總結、結語、星號題、連連看。
+
+    不接的話整題連題幹都不會出現在畫面上，而且不報錯。
+    """
+    out: list[list[str]] = []
+    if kp.get("summary"):
+        out.append(_line_row(kp["summary"], kp.get("summary_blanks"),
+                             label=str(kp.get("summary_label") or "")))
+    questions = kp.get("tail_questions") or []
+    if isinstance(kp.get("tail_question"), Mapping):
+        questions = [*questions, kp["tail_question"]]
+    for q in questions:
+        if not isinstance(q, Mapping):
+            continue
+        stem = str(q.get("stem") or q.get("prompt") or "").strip()
+        if not stem:
+            continue
+        star = "★ " if q.get("star") else ""
+        lead = str(q.get("instruction") or "").strip()
+        body = _render_choice_cell(q)
+        if q.get("stem"):
+            body = _with_prompt(q, body)
+        out.append([star + (f"{lead}\n{stem}" if lead else stem), body])
+    tail = kp.get("tail")
+    if isinstance(tail, Mapping):
+        out.append([_compose_label(tail.get("label")), _render_node(tail)])
+    elif tail:
+        out.append(_line_row(tail, _tail_blanks(kp)))
+    items = _matching_to_items(kp.get("matching"))
+    if items:
+        out.append(_section("連連看", items))
+    out += _exercise_rows(kp.get("exercise"))
+    notes = [n for n in kp.get("footnotes") or [] if isinstance(n, Mapping)]
+    if notes:
+        out.append(["註釋", "\n".join(f"{n.get('no', '')}.{n.get('term', '')}：{n.get('text', '')}"
+                                      for n in notes)])
+    return out
+
+
+def _exercise_rows(exercise: Any) -> list[list[str]]:
+    """表格下面的小試身手（L0137）：每個假設一塊，底下是驗證方式／結果／結論。"""
+    if not isinstance(exercise, Mapping):
+        return []
+    names = dict(zip(("problem", "hypothesis", "verify", "result", "conclusion"),
+                     exercise.get("row_labels") or []))
+    out = [[str(exercise.get("instruction") or "").strip(),
+            f"{exercise.get('summary_line') or ''}\n{exercise.get('problem') or ''}".strip()]]
+    for col in exercise.get("columns") or []:
+        cells = [str(col.get("hypothesis") or "")]
+        for key in ("verify", "result", "conclusion"):
+            choice = _choice(col.get(f"{key}_options"), col.get(f"{key}_answer"))
+            text = choice.notation() if choice else str(col.get(key) or "")
+            if text:
+                cells += [str(names.get(key) or ""), text]
+        out.append(cells)
+    return out
+
+
+def _section(label: str, items: list[dict]) -> list[str]:
+    cells = [label]
+    for it in items:
+        cells += [str(it.get("sub_label") or "").strip(),
+                  _render_cell(it.get("template") if it.get("template") is not None
+                               else it.get("value"), it.get("blanks"))]
+    return cells
+
+
+def _row_label(row: Mapping) -> tuple[str, Any]:
+    if row.get("row_label_blank"):
+        # L0029：左欄整格是空格，`label` 只是抽取者寫的位置說明「（左欄第1格）」
+        label = _fill_gaps(str(row["row_label_blank"]), _split_blanks(row.get("row_label_blanks"))[0])
+        blanks = row.get("blanks")
+    else:
+        label, blanks = _label_and_blanks(row.get("label"), row)
+    for key in ("paragraph_range", "sub_label", "hint"):
+        note = str(row.get(key) or "").strip()
+        if note:
+            label = f"{label}\n{note}"
+    return label, blanks
 
 
 def keypoints_to_structure_table(keypoints: Any) -> Optional[list[list[str]]]:
@@ -559,74 +913,56 @@ def keypoints_to_structure_table(keypoints: Any) -> Optional[list[list[str]]]:
     if not isinstance(rows_in, list) or not rows_in:
         return None
 
+    out: list[list[str]] = []
+    title = str(kp.get("title") or "").strip()
+    if title:
+        out.append([title])
+    opening = _opening_rows(kp)
+
     # 欄位式（多模態抽取）跟 label/sub_rows 式（第一版）兩種形狀都要收。
     # 判準用「列裡有沒有 label」而不是「有沒有 columns」—— 兩種形狀都可能有 columns。
     if not any(isinstance(r, dict) and r.get("label") for r in rows_in):
         table = _columns_to_structure_table(kp)
         if table:
-            return table
+            return [*out, *opening, *table, *_closing_rows(kp)]
 
-    out: list[list[str]] = []
-    title = str(kp.get("title") or "").strip()
-    if title:
-        out.append([title])
-
+    body: list[list[str]] = []
     for row in rows_in:
-        if not isinstance(row, dict):
-            continue
-        label = str(row.get("label") or "").strip()
-        # `items` 是 `sub_rows` 的別名（多模態抽取寫 items，第一版寫 sub_rows），
-        # 兩者同義。不認得的話整列只剩 label，底下的小題全部不見。
-        subs = row.get("sub_rows") or row.get("items")
-        if isinstance(subs, list) and subs:
-            subs = _flatten_items(subs)
-        if isinstance(subs, list) and subs:
-            cells = [label]
-            for sub in subs:
-                if not isinstance(sub, dict):
-                    continue
-                cells.append(str(sub.get("sub_label") or "").strip())
-                cells.append(_render_cell(
-                    sub.get("template") if sub.get("template") is not None else sub.get("value"),
-                    sub.get("blanks"),
-                ))
-            # `_parse_yaml_table_row` reads a >3-cell row as paired only when the
-            # remainder after the label is even. It always is here: cells starts at
-            # one (the label) and every accepted sub_row appends exactly two, so the
-            # count is invariably odd. A guard for the even case would be unreachable
-            # — mutation-checked, it survived every test because nothing can enter it.
-            if len(cells) >= 3:
-                out.append(cells)
-            continue
-        # ⚠️ 頂層列也可能自己帶 `options`（L0012：`prompt` + `options` + `answer`）。
-        #    子項那條路早就處理了，這條沒有 —— 於是題幹送出去、選項留在原地，
-        #    畫面顯示「下列哪個是阿耀遇到的問題？【單選】」然後一個空格。
-        #    學生看到「單選」卻沒有東西可選，而且沒有任何錯誤訊息。
-        #    全庫 20 課 / 27 列（2026-08-19 實測）。
-        if row.get("options"):
-            base = str(row.get("value") or "").strip()
-            rendered = _render_choice_cell(row)
-            out.append([label, _with_prompt(row, f"{base}\n{rendered}" if base else rendered)])
-        elif _inline_choices(row):
-            # 同上：句子保持完整，選項掛在那一列。
-            base = str(row.get("value") or "").strip()
-            out.append([label, _with_prompt(row, _sentence_with_inline_choices(base, row))])
-        else:
-            out.append([label, _with_prompt(row, _render_cell(row.get("value"), row.get("blanks")))])
+        if isinstance(row, dict):
+            body += _list_row(row)
+    if not body:
+        return out or None
+    return [*out, *opening, *body, *_closing_rows(kp)]
 
-        # 有些列在主要內容之後還接一句結語，自己帶一個空格
-        # （L0124「→所以製作植物肉需額外添加維生素【　】。」）。不接的話那一格不見。
-        tail = row.get("tail")
+
+def _list_row(row: dict) -> list[list[str]]:
+    label, blanks = _row_label(row)
+    # `items` 是 `sub_rows` 的別名（多模態抽取寫 items，第一版寫 sub_rows），
+    # 兩者同義。不認得的話整列只剩 label，底下的小題全部不見。
+    subs = row.get("sub_rows") or row.get("items")
+    items = _flatten_items(subs) if isinstance(subs, list) else []
+    items += _matching_to_items(row.get("matching"))
+    tail = str(row.get("tail") or "").strip()
+    if items:
+        # 這一列自己也有話要說時，放成第一個子項；結語放成最後一個
+        lead = _render_node({**row, "blanks": blanks, "instruction": None}, with_tail=False) \
+            if _node_body(row) is not None else str(row.get("lead") or "").strip()
+        if lead:
+            items.insert(0, {"sub_label": "", "template": lead, "blanks": None})
         if tail:
-            tail_blank = row.get("tail_blank")
-            out.append([label, _render_cell(tail,
-                                            [tail_blank] if isinstance(tail_blank, dict) else tail_blank)])
+            items.append({"sub_label": "", "template": _compose_cell(tail, _tail_blanks(row)),
+                          "blanks": None})
+        note = str(row.get("instruction") or "").strip()
+        return [_section(f"{label}\n{note}" if note else label, items)]
 
-    # 表末的星號題（多為複選）。它印在重點表下方、屬於這張表，
-    # 不接的話整題連題幹都不會出現在畫面上。
-    tq = kp.get("tail_question")
-    if isinstance(tq, dict) and str(tq.get("stem") or "").strip():
-        out.append([("★ " if tq.get("star") else "") + str(tq["stem"]).strip(),
-                    _with_prompt(tq, _render_choice_cell(tq))])
-
-    return out or None
+    text = _render_node({**row, "blanks": blanks}, with_tail=False)
+    rows: list[list[str]]
+    if tail and _is_continuation(text, tail):
+        text, tail = text + _compose_cell(tail, _tail_blanks(row)), ""
+    # `group` 是左邊縱向合併的那一格（L0119「再相遇」管五列）
+    group = str(row.get("group") or "").strip()
+    rows = [[group, label, text] if group else [label, text]]
+    if tail:
+        # 主要內容之後另起一段的結語，自己成一列
+        rows.append([label, _compose_cell(tail, _tail_blanks(row))])
+    return rows

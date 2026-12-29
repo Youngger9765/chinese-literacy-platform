@@ -1,15 +1,15 @@
 {
   "interaction_profile": {
-    "checkbox_count": 1,
+    "checkbox_count": 2,
     "fill_blank_count": 5,
-    "inline_choice_count": 0,
+    "inline_choice_count": 1,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
       "事件",
-      "事件",
       "感受",
-      "事件"
+      "事件",
+      "感受"
     ],
     "template_kind": "generic"
   },
@@ -30,9 +30,16 @@
           "value": "他主動詢問要幫我交【　　　】"
         },
         {
-          "interactive_type": "display",
+          "interactive_type": "checkbox",
           "label": "感受",
-          "value": "①茫然 ②害羞 ③緊張"
+          "options": [
+            "茫然",
+            "害羞",
+            "緊張"
+          ],
+          "select_mode": "multi",
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①茫然 ②害羞 ③緊張"
         }
       ],
       "value": ""
@@ -81,9 +88,16 @@
           "value": "幫我撿掉在地上的筆、小組討論時叫我的【　　　】"
         },
         {
-          "interactive_type": "display",
+          "interactive_type": "checkbox",
           "label": "感受",
-          "value": "①溫暖 ②害羞 ③興奮"
+          "options": [
+            "溫暖",
+            "害羞",
+            "興奮"
+          ],
+          "select_mode": "multi",
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①溫暖 ②害羞 ③興奮"
         }
       ],
       "value": ""
@@ -93,13 +107,17 @@
       "label": "統整",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "事件",
-          "options": [
-            "不知所措",
-            "深情思念"
+          "blanks": [
+            {
+              "options": [
+                "不知所措",
+                "深情思念"
+              ]
+            }
           ],
-          "value": "①不知所措 ②深情思念"
+          "interactive_type": "inline_choice",
+          "label": "事件",
+          "value": "結合第一段與最後一段，作者寫下這篇小日記，是想抒發【　　　】的心情。"
         }
       ],
       "value": ""
@@ -115,10 +133,11 @@
         },
         {
           "label": "感受",
-          "value": "①茫然 ②害羞 ③緊張"
+          "value": "(勾選，可複選)\n①茫然 ②害羞 ③緊張"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "二"
     },
     {
@@ -133,6 +152,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "三"
     },
     {
@@ -147,6 +167,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "四"
     },
     {
@@ -157,20 +178,22 @@
         },
         {
           "label": "感受",
-          "value": "①溫暖 ②害羞 ③興奮"
+          "value": "(勾選，可複選)\n①溫暖 ②害羞 ③興奮"
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "五"
     },
     {
       "items": [
         {
           "label": "事件",
-          "value": "①不知所措 ②深情思念"
+          "value": "結合第一段與最後一段，作者寫下這篇小日記，是想抒發【　　　】的心情。"
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "統整"
     }
   ]

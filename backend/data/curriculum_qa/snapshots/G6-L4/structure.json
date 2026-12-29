@@ -32,7 +32,7 @@
         {
           "interactive_type": "fill_blank",
           "label": "測驗方法",
-          "value": "施測者依序唸出一串數字，受試者要\n【　　　】】數字。"
+          "value": "施測者依序唸出一串數字，受試者要\n【　　　】數字。"
         },
         {
           "interactive_type": "fill_blank",
@@ -107,6 +107,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "數字記憶廣度測驗"
     },
     {
@@ -121,6 +122,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "實驗一：老中與老美的數字記憶廣度比較"
     },
     {
@@ -131,6 +133,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "其他科學家的異議"
     },
     {
@@ -145,6 +148,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "實驗二：小老中與小老美的數字記憶廣度比較"
     }
   ]

@@ -1,7 +1,7 @@
 {
   "interaction_profile": {
-    "checkbox_count": 0,
-    "fill_blank_count": 3,
+    "checkbox_count": 1,
+    "fill_blank_count": 2,
     "inline_choice_count": 1,
     "layout": "worksheet_table",
     "mode": "mixed",
@@ -37,6 +37,9 @@
         {
           "blanks": [
             {
+              "options": []
+            },
+            {
               "options": [
                 "骨癌",
                 "咽喉癌"
@@ -45,12 +48,19 @@
           ],
           "interactive_type": "inline_choice",
           "label": "起因",
-          "value": "他【　　　】年罹患了"
+          "value": "他【　　　】年罹患了【　　　】，必須動手術。"
         },
         {
-          "interactive_type": "fill_blank",
+          "interactive_type": "checkbox",
           "label": "經過",
-          "value": "他認為跑步是他唯一擅長且享受其中的事，所以他克服了什麼困難？【 多選 】\n①體力不足 ②肌肉強度不見 ③身邊親友的反對"
+          "options": [
+            "體力不足",
+            "肌肉強度不見",
+            "身邊親友的反對"
+          ],
+          "select_mode": "multi",
+          "stem": "他認為跑步是他唯一擅長且享受其中的事，所以他克服了什麼困難？(多選)",
+          "value": "他認為跑步是他唯一擅長且享受其中的事，所以他克服了什麼困難？(多選)\n①體力不足 ②肌肉強度不見 ③身邊親友的反對"
         },
         {
           "interactive_type": "fill_blank",
@@ -66,18 +76,20 @@
     {
       "kind": "pair",
       "label": "主角",
+      "row_index": 1,
       "value": "【　　　】"
     },
     {
       "kind": "pair",
       "label": "主題",
+      "row_index": 2,
       "value": "陳彥博雖然遇到了身體的病痛，仍然不放棄，超越自己的極限。"
     },
     {
       "items": [
         {
           "label": "起因",
-          "value": "他【　　　】年罹患了\n①骨癌 ②咽喉癌"
+          "value": "他【　　　】年罹患了【　　　】，必須動手術。"
         },
         {
           "label": "經過",
@@ -89,6 +101,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "事例"
     }
   ]

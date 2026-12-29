@@ -25,6 +25,11 @@
       "label": "家庭生活的改變",
       "sub_rows": [
         {
+          "interactive_type": "display",
+          "label": "",
+          "value": "爺爺奶奶搬來後，"
+        },
+        {
           "blanks": [
             {
               "options": [
@@ -36,7 +41,7 @@
           ],
           "interactive_type": "inline_choice",
           "label": "1",
-          "value": "家裡氣氛變得【　　　】【 單選 】"
+          "value": "家裡氣氛變得【　　　】（單選）"
         },
         {
           "interactive_type": "checkbox",
@@ -48,7 +53,8 @@
             "音樂喜好的改變"
           ],
           "select_mode": "multi",
-          "value": "第3～6段寫到哪些爺爺奶奶同住後的生活改變？【 多選 】\n①高齡友善空間的改造 ②餐桌上菜色的變化 ③生活作息的調整 ④音樂喜好的改變"
+          "stem": "第3～6段寫到哪些爺爺奶奶同住後的生活改變？（多選）",
+          "value": "第3～6段寫到哪些爺爺奶奶同住後的生活改變？（多選）\n①高齡友善空間的改造 ②餐桌上菜色的變化 ③生活作息的調整 ④音樂喜好的改變"
         }
       ],
       "value": ""
@@ -86,8 +92,12 @@
     {
       "items": [
         {
+          "label": "",
+          "value": "爺爺奶奶搬來後，"
+        },
+        {
           "label": "1",
-          "value": "家裡氣氛變得【　　　】（單選）\n①吵鬧 ②熱鬧 ③擁擠"
+          "value": "家裡氣氛變得【　　　】（單選）"
         },
         {
           "label": "2",
@@ -95,6 +105,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "家庭生活的改變"
     },
     {
@@ -117,6 +128,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "作者的理解與收穫"
     }
   ]

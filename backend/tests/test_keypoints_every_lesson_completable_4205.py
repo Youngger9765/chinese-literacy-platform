@@ -1,0 +1,309 @@
+"""每一課的重點表：教材寫的都要上畫面、填得完、交得出去、批改可信（#4205 / #4206 / #4207）。
+
+2026-12 逐課實測，154 課有重點表的課裡 149 課至少有一個問題，而當時所有的門都是綠的 ——
+因為每道門只看自己那一段：形狀門看「有沒有空列」、逐字門看教材檔、profile 門看計數
+跟 rows 自己對不對得上。沒有一道門從「教材檔」一路問到「學生交卷拿到的分數」。
+
+這支就是那一條線。預期值直接從 `keypoints.*.yml` 走訪出來，不經過被測的轉換程式。
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import re
+import sys
+from collections import Counter
+
+import pytest
+import yaml
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from app.routes import stories as stories_route  # noqa: E402
+from app.services.ai_generation.story_structure import grade_story_structure  # noqa: E402
+from app.services.lesson_loader import get_lesson_by_id, search_lessons  # noqa: E402
+from app.services.story_structure_qa_lib import is_choice_instruction  # noqa: E402
+from tests.test_live_quiz_engine import auth_header, client, setup_db, student1  # noqa: F401, E402
+
+LESSONS = os.path.join(os.path.dirname(__file__), "..", "data", "lessons")
+GAP = re.compile(r"【([^】]*)】")
+
+# 掃不到東西的時候「0 個違規」也會綠。下限讓那種情況講實話。
+MIN_TABLES, MIN_BLANKS, MIN_CHOICES = 160, 1400, 220
+
+# 教材裡真的印著中括號、不是空格的地方。新增一課之前先看原稿：
+# 如果那是要學生填的，問題在轉換程式，不是在這張表。
+PRINTED_BRACKETS = {"L0094": 2, "L0124": 1, "L0151": 2, "L0156": 1}
+
+# 表頭那一格「鬼火」本身是空格，但同一欄的每一列都印著「鬼火」（#4208 第 4 點，待對原稿）。
+KNOWN_MISSING_BLANKS = {("L0120", "鬼火")}
+# 這一題是排順序不是單選：畫面上做成填順序，不是一組可勾的選項。
+ORDERING_QUESTIONS = {"L0041"}
+
+
+def _norm(value) -> str:
+    return re.sub(r"\s+", "", str(value))
+
+
+def _cells(rows):
+    """(row_index, sub_row_index, cell) —— 批改用的定位方式。"""
+    for i, row in enumerate(rows):
+        yield i, None, row
+        for j, sub in enumerate(row.get("sub_rows") or []):
+            yield i, j, sub
+
+
+def _slots(cell) -> list[dict]:
+    return cell.get("blanks") or [{"answer": a} for a in cell.get("blank_hints") or []]
+
+
+@pytest.fixture(scope="module")
+def tables() -> list[dict]:
+    out = []
+    for summary in search_lessons():
+        lesson = get_lesson_by_id(summary["id"])
+        rounds = (lesson.get("repeat_rounds") or {}).items()
+        for table in [lesson.get("story_structure_table"),
+                      *((r or {}).get("story_structure_table") for _, r in rounds)]:
+            if table:
+                full = stories_route._format_yaml_structure_table(table)
+                out.append({
+                    "uid": lesson["lesson_uid"], "id": lesson["id"], "full": full,
+                    "client": stories_route._sanitize_structure_for_client(full),
+                    "text": lesson.get("full_text") or "\n".join(lesson.get("paragraphs") or []),
+                })
+    assert len(out) >= MIN_TABLES, f"只掃到 {len(out)} 張表 —— 這支測試沒掃到課"
+    return out
+
+
+def _authored(node, blanks: list, choices: list) -> None:
+    """從教材檔走訪出每一個空格答案、每一組選項（含正解）。不認識欄位名也照收。"""
+    if isinstance(node, list):
+        for item in node:
+            _authored(item, blanks, choices)
+        return
+    if not isinstance(node, dict):
+        return
+    for key, value in node.items():
+        key = str(key)
+        if re.search(r"(^|_)blanks?$", key) and not isinstance(value, str):
+            for blank in value if isinstance(value, list) else [value]:
+                if isinstance(blank, dict) and _norm(blank.get("answer", "")):
+                    blanks.append(_norm(blank["answer"]))
+        elif key.endswith("options") and isinstance(value, (dict, list)):
+            items = list(value.items()) if isinstance(value, dict) else list(enumerate(value, 1))
+            prefix = key[: -len("options")]
+            names = [prefix + "answers", prefix + "answer", prefix + "multi_answer"]
+            if not prefix:
+                names.insert(0, "choice_index")
+            answer = next((node[n] for n in names if node.get(n) is not None), None)
+            wanted = {str(a) for a in (answer if isinstance(answer, list) else [answer])}
+            choices.append((
+                tuple(_norm(text) for _, text in items),
+                tuple(i for i, (name, _) in enumerate(items) if str(name) in wanted),
+            ))
+        _authored(value, blanks, choices)
+
+
+@pytest.fixture(scope="module")
+def authored() -> dict[str, tuple[list, list]]:
+    out: dict[str, tuple[list, list]] = {}
+    for uid in sorted(os.listdir(LESSONS)):
+        folder = os.path.join(LESSONS, uid, "v3")
+        if not (uid.startswith("L") and os.path.isdir(folder)):
+            continue
+        blanks, choices = [], []
+        for name in sorted(os.listdir(folder)):
+            if re.fullmatch(r"keypoints\.[^.]+\.yml|keypoints\.yml", name):
+                with open(os.path.join(folder, name), encoding="utf-8") as f:
+                    _authored((yaml.safe_load(f) or {}).get("keypoints") or {}, blanks, choices)
+        if blanks or choices:
+            out[uid] = (blanks, choices)
+    return out
+
+
+def test_every_authored_blank_reaches_the_student(tables, authored):
+    """教材檔的每一個空格答案，批改用的那一份裡都要有（#4206：原本 36 課掉了 81 格）。"""
+    served: dict[str, Counter] = {}
+    for t in tables:
+        pool = served.setdefault(t["uid"], Counter())
+        for _, _, cell in _cells(t["full"]["rows"]):
+            for slot in _slots(cell):
+                if "options" in slot:  # 選項式空格：教材的答案可能寫「①」「①多」或「多」
+                    i = slot["correct_option"]
+                    mark = "①②③④⑤⑥⑦⑧⑨⑩"[i]
+                    pool[("choice", mark, _norm(slot["options"][i]))] += 1
+                else:
+                    pool[_norm(slot["answer"])] += 1
+
+    missing, total = [], 0
+    for uid, (blanks, _) in authored.items():
+        pool = served.get(uid, Counter())
+        for answer in blanks:
+            total += 1
+            hit = answer if pool[answer] else next(
+                (k for k in pool if isinstance(k, tuple) and pool[k]
+                 and answer in (k[1], k[2], k[1] + k[2])), None)
+            if hit is not None:
+                pool[hit] -= 1
+            elif (uid, answer) not in KNOWN_MISSING_BLANKS:
+                missing.append((uid, answer))
+    assert total >= MIN_BLANKS, f"只數到 {total} 個空格 —— 走訪沒走到"
+    assert not missing, f"{len(missing)} 個空格沒上畫面：{missing[:10]}"
+
+
+def test_every_authored_choice_reaches_the_student_with_its_answer(tables, authored):
+    """每一組選項都要點得到，而且正解要對（#4206：原本 18 課掉了 37 組）。"""
+    served: dict[str, list] = {}
+    for t in tables:
+        pool = served.setdefault(t["uid"], [])
+        for _, _, cell in _cells(t["full"]["rows"]):
+            if cell.get("options"):
+                pool.append((tuple(map(_norm, cell["options"])), tuple(cell["correct_options"])))
+            pool += [(tuple(map(_norm, s["options"])), (s["correct_option"],))
+                     for s in cell.get("blanks") or [] if "options" in s]
+
+    missing, total = [], 0
+    for uid, (_, choices) in authored.items():
+        for choice in choices:
+            total += 1
+            if choice in served.get(uid, []):
+                served[uid].remove(choice)
+            elif uid not in ORDERING_QUESTIONS:
+                missing.append((uid, choice))
+    assert total >= MIN_CHOICES, f"只數到 {total} 組選項 —— 走訪沒走到"
+    assert not missing, f"{len(missing)} 組選項沒上畫面或正解不對：{missing[:5]}"
+
+
+def test_blanks_drawn_equal_blanks_counted(tables):
+    """畫面上看得到的空格數 = 計數與批改用的空格數（#4205：原本 56 課填完也交不出去）。"""
+    bad = []
+    for t in tables:
+        graded = [cell for _, _, cell in _cells(t["full"]["rows"])]
+        for (i, j, cell), full in zip(_cells(t["client"]["rows"]), graded, strict=True):
+            drawn = sum(
+                not is_choice_instruction(m.group(0))
+                for field in ("label", "stem" if cell["interactive_type"] == "checkbox" else "value")
+                for m in GAP.finditer(cell.get(field) or "")
+            )
+            if drawn != len(_slots(full)):
+                bad.append((t["uid"], i, j, f"畫 {drawn} 格、數 {len(_slots(full))} 格"))
+    assert not bad, f"{len(bad)} 格對不起來：{bad[:10]}"
+
+
+def test_worksheet_rows_point_at_the_row_they_came_from(tables):
+    """版面那一份用 `row_index` 指回批改那一份，不靠標籤文字配對（#3596 同一族）。"""
+    for t in tables:
+        rows = t["client"]["rows"]
+        for ws in t["client"].get("worksheet_rows") or []:
+            row = rows[ws["row_index"]]
+            if ws["kind"] == "section_block":
+                assert ws["section"] == row["label"], (t["uid"], ws["section"])
+                assert [x["label"] for x in ws["items"]] == [s["label"] for s in row["sub_rows"]], t["uid"]
+            else:
+                assert (ws["label"], ws["value"]) == (row["label"], row["value"]), t["uid"]
+
+
+def test_no_answer_in_anything_sent_to_the_student(tables):
+    """整份回應遞迴找一遍（含區段標題、勾選題題幹），不只看某幾個欄位。"""
+    leaks = []
+    for t in tables:
+        for hit in GAP.finditer(json.dumps(t["client"], ensure_ascii=False)):
+            if hit.group(1).replace("\\u3000", "").strip(" 　") and not is_choice_instruction(hit.group(0)):
+                leaks.append((t["uid"], hit.group(0)))
+        body = json.dumps(t["client"], ensure_ascii=False)
+        assert not re.search(r'"(hint|blank_hints|correct_options?|answer)"', body), t["uid"]
+    assert not leaks, f"答案送到學生端：{leaks[:10]}"
+
+
+def test_printed_brackets_are_only_where_the_worksheet_prints_them(tables):
+    """〖…〗 = 原稿本來就印著中括號。多出來代表有空格沒接到答案、被當成印刷字。"""
+    found = Counter()
+    for t in tables:
+        found[t["uid"]] += json.dumps(t["full"]["rows"], ensure_ascii=False).count("〖")
+    assert {k: v for k, v in found.items() if v} == PRINTED_BRACKETS
+
+
+# ── 批改 ──────────────────────────────────────────────────────────────────────
+
+
+def _answers(table, text_for, option_for=None) -> list[dict]:
+    """替每個空格產一筆作答，格式跟前端送出的一樣。"""
+    out = []
+    for i, j, cell in _cells(table["full"]["rows"]):
+        where = {"row_index": i} if j is None else {"row_index": i, "sub_row_index": j}
+        if cell["interactive_type"] == "checkbox":
+            right = cell["correct_options"]
+            wrong = [k for k in range(len(cell["options"])) if k not in right]
+            out.append({**where, "selected_options": wrong if option_for == "wrong" else right})
+        for k, slot in enumerate(_slots(cell)):
+            if "options" in slot:
+                right = slot["correct_option"]
+                picked = (right + 1) % len(slot["options"]) if option_for == "wrong" else right
+                out.append({**where, "blank_index": k, "selected_option": picked})
+            else:
+                out.append({**where, "blank_index": k, "value": text_for(cell, slot)})
+    return out
+
+
+def _grade(table, answers) -> dict:
+    return asyncio.run(grade_story_structure(table["full"], answers, table["text"]))
+
+
+def test_the_teachers_own_answers_score_full_marks(tables):
+    """照標準答案填就要滿分（#4207：原本 24 課照答案填會被判錯）。"""
+    bad = []
+    for t in tables:
+        result = _grade(t, _answers(t, lambda _c, slot: slot["answer"]))
+        if result["score"] != 100:
+            bad.append((t["uid"], result["score"], [r for r in result["results"] if not r["correct"]][:2]))
+    assert not bad, f"{len(bad)} 張表照答案填不是滿分：{bad[:3]}"
+
+
+def test_nonsense_never_scores(tables):
+    """亂填一定是錯的 —— 數字、符號、英文的空格以前寫什麼都對（#4207，12 課）。"""
+    bad = []
+    for t in tables:
+        result = _grade(t, _answers(t, lambda *_: "zzz", option_for="wrong"))
+        bad += [(t["uid"], r["correct_answer"][:20]) for r in result["results"] if r["correct"]]
+    assert not bad, f"{len(bad)} 題亂填也對：{bad[:10]}"
+
+
+def test_copying_words_from_the_question_never_scores(tables):
+    """抄題目的字不能算對（#4207：原本單一空格 384 題裡 375 題會）。"""
+    tried, bad = 0, []
+    for t in tables:
+        for i, j, cell in _cells(t["full"]["rows"]):
+            slots = _slots(cell)
+            if cell["interactive_type"] != "fill_blank" or len(slots) != 1 or not slots[0]["answer"]:
+                continue
+            answer = slots[0]["answer"]
+            question = GAP.sub("，", cell["label"] if cell.get("blank_in_label") else cell["value"])
+            word = next((w[:2] for w in re.findall(r"[一-鿿]{2,}", question)
+                         if not set(w[:2]) & set(answer)), None)
+            if not word:
+                continue
+            tried += 1
+            where = {"row_index": i} if j is None else {"row_index": i, "sub_row_index": j}
+            result = _grade(t, [{**where, "blank_index": 0, "value": word}])
+            bad += [(t["uid"], word, answer) for r in result["results"] if r["correct"]]
+    assert tried >= 300, f"只試了 {tried} 題"
+    assert not bad, f"{len(bad)}/{tried} 題抄題目就對：{bad[:10]}"
+
+
+def test_grading_works_on_an_instance_that_never_served_the_question(client, student1, monkeypatch):
+    """出題跟交卷落在不同台機器（或中間重啟）也要能批改，不是回 400（#4207）。"""
+    store: dict = {}
+    monkeypatch.setattr(stories_route, "_get_cached_structure", store.get)
+    monkeypatch.setattr(stories_route, "_set_cached_structure", store.__setitem__)
+    headers = auth_header(student1["token"])
+    structure = client.get("/api/stories/20098/structure", headers=headers).json()
+    assert structure["rows"]
+    store.clear()  # 換一台：記憶體裡什麼都沒有
+    response = client.post(
+        "/api/stories/20098/structure/grade", headers=headers,
+        json={"answers": [{"row_index": 0, "value": "x"}]},
+    )
+    assert response.status_code == 200, response.text
+    assert "score" in response.json()

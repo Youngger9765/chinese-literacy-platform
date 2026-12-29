@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 1,
+    "checkbox_count": 0,
     "fill_blank_count": 4,
-    "inline_choice_count": 0,
+    "inline_choice_count": 1,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -30,19 +30,22 @@
       "label": "2024年巴黎奧運重要措施",
       "sub_rows": [
         {
+          "blank_in_label": true,
           "interactive_type": "fill_blank",
           "label": "1.為哺乳期運動員設置【　　　】",
-          "value": "讓「母親」也可以同時是「頂尖運動員」。【　　　】"
+          "value": "讓「母親」也可以同時是「頂尖運動員」。"
         },
         {
+          "blank_in_label": true,
           "interactive_type": "fill_blank",
           "label": "2.媒體村街道以傑出女性【　　　】",
-          "value": "提高女性在公共空間中的知名度，彰顯女性在社會的重要性。【　　　】"
+          "value": "提高女性在公共空間中的知名度，彰顯女性在社會的重要性。"
         },
         {
+          "blank_in_label": true,
           "interactive_type": "fill_blank",
           "label": "3.提高女性【　　　】的比例",
-          "value": "讓運動相關產業不再侷限於男性，女性也能有一展長才的機會。【　　　】"
+          "value": "讓運動相關產業不再侷限於男性，女性也能有一展長才的機會。"
         }
       ],
       "value": ""
@@ -53,14 +56,20 @@
       "value": "往性別文化平等邁進"
     },
     {
-      "interactive_type": "checkbox",
-      "label": "仍待解決的問題",
-      "options": [
-        "高於",
-        "低於"
+      "blanks": [
+        {
+          "options": []
+        },
+        {
+          "options": [
+            "高於",
+            "低於"
+          ]
+        }
       ],
-      "select_mode": "single",
-      "value": "1.女性運動員的【　　　】被忽略：女性運動員的外表和身材常常比實力更受關注。\n2.女子運動員的地位仍然【　　　】男性運動，特別是在大型職業運動中，男性運動員仍佔主導地位。【 單選 】\n①高於 ②低於"
+      "interactive_type": "inline_choice",
+      "label": "仍待解決的問題",
+      "value": "1.女性運動員的【　　　】被忽略：女性運動員的外表和身材常常比實力更受關注。\n2.女子運動員的地位仍然【　　　】男性運動，特別是在大型職業運動中，男性運動員仍佔主導地位。(單選)"
     }
   ],
   "title": "奧運性別平等這條路",
@@ -68,35 +77,39 @@
     {
       "kind": "pair",
       "label": "2024年巴黎奧運和東京奧運相比",
+      "row_index": 1,
       "value": "朝著【　　　】的目標更邁進一步。"
     },
     {
       "items": [
         {
           "label": "1.為哺乳期運動員設置【　　　】",
-          "value": "讓「母親」也可以同時是「頂尖運動員」。【　　　】"
+          "value": "讓「母親」也可以同時是「頂尖運動員」。"
         },
         {
           "label": "2.媒體村街道以傑出女性【　　　】",
-          "value": "提高女性在公共空間中的知名度，彰顯女性在社會的重要性。【　　　】"
+          "value": "提高女性在公共空間中的知名度，彰顯女性在社會的重要性。"
         },
         {
           "label": "3.提高女性【　　　】的比例",
-          "value": "讓運動相關產業不再侷限於男性，女性也能有一展長才的機會。【　　　】"
+          "value": "讓運動相關產業不再侷限於男性，女性也能有一展長才的機會。"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "2024年巴黎奧運重要措施"
     },
     {
       "kind": "pair",
       "label": "未來努力的方向",
+      "row_index": 3,
       "value": "往性別文化平等邁進"
     },
     {
       "kind": "pair",
       "label": "仍待解決的問題",
-      "value": "1.女性運動員的【　　　】被忽略：女性運動員的外表和身材常常比實力更受關注。\n2.女子運動員的地位仍然（　）男性運動，特別是在大型職業運動中，男性運動員仍佔主導地位。(單選)\n①高於 ②低於"
+      "row_index": 4,
+      "value": "1.女性運動員的【　　　】被忽略：女性運動員的外表和身材常常比實力更受關注。\n2.女子運動員的地位仍然【　　　】男性運動，特別是在大型職業運動中，男性運動員仍佔主導地位。(單選)"
     }
   ]
 }

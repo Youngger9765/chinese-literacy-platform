@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 1,
+    "checkbox_count": 0,
     "fill_blank_count": 3,
-    "inline_choice_count": 0,
+    "inline_choice_count": 1,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -30,15 +30,29 @@
           "value": "二~五"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "內容",
-          "options": [
-            "緊張",
-            "雀躍",
-            "肯定",
-            "批評"
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "緊張",
+                "雀躍"
+              ]
+            },
+            {
+              "options": [
+                "肯定",
+                "批評"
+              ]
+            }
           ],
-          "value": "①緊張 ②雀躍\n①肯定 ②批評"
+          "interactive_type": "inline_choice",
+          "label": "內容",
+          "value": "1.小美看見隊友的表現亮眼而感到【　　　】\n2.阿哲練習後對自己的表現感到【　　　】\n3.小宇站在罰球線，心裡十分【　　　】\n4.佳恩準備上場，腦中都是他人【　　　】的聲音"
         }
       ],
       "value": ""
@@ -105,10 +119,11 @@
         },
         {
           "label": "內容",
-          "value": "①緊張 ②雀躍\n①肯定 ②批評"
+          "value": "1.小美看見隊友的表現亮眼而感到【　　　】\n2.阿哲練習後對自己的表現感到【　　　】\n3.小宇站在罰球線，心裡十分【　　　】\n4.佳恩準備上場，腦中都是他人【　　　】的聲音"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "舉例"
     },
     {
@@ -123,6 +138,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "提出主旨"
     },
     {
@@ -137,6 +153,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "提出證據  與建議"
     },
     {
@@ -151,6 +168,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "結論"
     }
   ]

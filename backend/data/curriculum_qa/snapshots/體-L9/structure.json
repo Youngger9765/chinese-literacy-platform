@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 9,
+    "checkbox_count": 8,
     "fill_blank_count": 4,
-    "inline_choice_count": 0,
+    "inline_choice_count": 1,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -31,7 +31,8 @@
             "鍥而不捨",
             "原地躺平"
           ],
-          "value": "①鍥而不捨 ②原地躺平"
+          "stem": "打籃球時沒投進會",
+          "value": "打籃球時沒投進會\n①鍥而不捨 ②原地躺平"
         },
         {
           "interactive_type": "checkbox",
@@ -40,7 +41,8 @@
             "鍥而不捨",
             "原地躺平"
           ],
-          "value": "①鍥而不捨 ②原地躺平"
+          "stem": "遇到練習題不會就",
+          "value": "遇到練習題不會就\n①鍥而不捨 ②原地躺平"
         }
       ],
       "value": ""
@@ -159,13 +161,17 @@
       "label": "小結",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "成長型思維",
-          "options": [
-            "成長型思維",
-            "固定型思維"
+          "blanks": [
+            {
+              "options": [
+                "成長型思維",
+                "固定型思維"
+              ]
+            }
           ],
-          "value": "①成長型思維 ②固定型思維"
+          "interactive_type": "inline_choice",
+          "label": "成長型思維",
+          "value": "如果期待看見成長、突破失敗，就需要【　　　】。"
         }
       ],
       "value": ""
@@ -189,14 +195,15 @@
       "items": [
         {
           "label": "成長型思維",
-          "value": "①鍥而不捨 ②原地躺平"
+          "value": "打籃球時沒投進會\n①鍥而不捨 ②原地躺平"
         },
         {
           "label": "固定型思維",
-          "value": "①鍥而不捨 ②原地躺平"
+          "value": "遇到練習題不會就\n①鍥而不捨 ②原地躺平"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "情境"
     },
     {
@@ -211,6 +218,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "比較1：大腦能力"
     },
     {
@@ -225,6 +233,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "比較2：看到他人的成就"
     },
     {
@@ -239,6 +248,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "比較3：遭遇挫折時"
     },
     {
@@ -253,6 +263,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "目標"
     },
     {
@@ -267,16 +278,18 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 6,
       "section": "比喻"
     },
     {
       "items": [
         {
           "label": "成長型思維",
-          "value": "①成長型思維 ②固定型思維"
+          "value": "如果期待看見成長、突破失敗，就需要【　　　】。"
         }
       ],
       "kind": "section_block",
+      "row_index": 7,
       "section": "小結"
     },
     {
@@ -287,6 +300,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 8,
       "section": "舉例"
     }
   ]

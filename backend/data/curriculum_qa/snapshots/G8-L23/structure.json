@@ -1,10 +1,10 @@
 {
   "interaction_profile": {
-    "checkbox_count": 0,
-    "fill_blank_count": 3,
+    "checkbox_count": 1,
+    "fill_blank_count": 2,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
-    "mode": "fill_blank",
+    "mode": "mixed",
     "primary_labels": [
       "起源與發展",
       "1.不是你的錯，可以安心求助",
@@ -29,9 +29,17 @@
       "label": "面對性騷擾，我們該怎麼做?",
       "sub_rows": [
         {
-          "interactive_type": "fill_blank",
+          "interactive_type": "checkbox",
           "label": "1.不是你的錯，可以安心求助",
-          "value": "許多受害者，不敢說出他們受害的經歷。其原因有【 可複選 】\n①難以舉證 ②怕自己成為別人的話題 ③怕被別人指責 ④怕被權力高的人報復"
+          "options": [
+            "難以舉證",
+            "怕自己成為別人的話題",
+            "怕被別人指責",
+            "怕被權力高的人報復"
+          ],
+          "select_mode": "multi",
+          "stem": "許多受害者，不敢說出他們受害的經歷。其原因有(可複選)",
+          "value": "許多受害者，不敢說出他們受害的經歷。其原因有(可複選)\n①難以舉證 ②怕自己成為別人的話題 ③怕被別人指責 ④怕被權力高的人報復"
         },
         {
           "interactive_type": "fill_blank",
@@ -52,6 +60,7 @@
     {
       "kind": "pair",
       "label": "起源與發展",
+      "row_index": 1,
       "value": "1. 2006年，伯克在網路平台使用【　　　】，透過同理心的話語幫助性侵受害者走出陰霾。\n2. 2017年，米蘭諾在推特使用【　　　】分享自己受害經驗，以回應好萊塢製片人溫斯坦長期性侵多名演員的事件。引發廣大回響，成為全球運動。\n3. #MeToo運動於2018年傳到臺灣。2023年，一連串性騷擾事件被揭露；影集的相關情節與台詞也引發大量關注與討論，許多受害者開始揭露自己遭受的性騷擾或性侵犯。"
     },
     {
@@ -66,11 +75,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "面對性騷擾，我們該怎麼做?"
     },
     {
       "kind": "pair",
       "label": "結語",
+      "row_index": 3,
       "value": "#MeToo運動讓受害者打破沉默，也帶動大眾身體自主權的覺醒，提醒每個人尊重界線，共同創造安全、彼此尊重的環境。"
     }
   ]

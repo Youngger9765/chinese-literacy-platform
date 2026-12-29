@@ -1,10 +1,10 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 7,
-    "inline_choice_count": 0,
+    "fill_blank_count": 4,
+    "inline_choice_count": 3,
     "layout": "worksheet_table",
-    "mode": "fill_blank",
+    "mode": "mixed",
     "primary_labels": [
       "內容",
       "內容",
@@ -52,7 +52,21 @@
           "value": "面對緊張"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": [
+                "非常在乎",
+                "內心脆弱"
+              ]
+            },
+            {
+              "options": []
+            },
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.緊張是因為【　　　】\n2.可以透過【　　　】、感受雙腳【　　　】，把目光放回眼前。"
         }
@@ -96,7 +110,18 @@
           "value": "面對失敗與停滯"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": [
+                "找到調整的方向",
+                "放下內心的自責"
+              ]
+            },
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.失敗後願意找出原因，就能【　　　】。\n2.努力卻看不見成果時，也可以嘗試改變或尋求【　　　】。"
         }
@@ -135,7 +160,21 @@
           "value": "6"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "豐富的人脈",
+                "強韌的心理素質"
+              ]
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.【　　　】選手陳怡安曾經奪下奧運示範賽【　　　】，後來因為受傷而轉行創業。\n2.運動沒有教她創業，卻帶給她【　　　】"
         }
@@ -174,6 +213,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "提出觀點"
     },
     {
@@ -188,10 +228,11 @@
         },
         {
           "label": "內容",
-          "value": "1.緊張是因為（）\n2.可以透過【　　　】、感受雙腳【　　　】，把目光放回眼前。"
+          "value": "1.緊張是因為【　　　】\n2.可以透過【　　　】、感受雙腳【　　　】，把目光放回眼前。"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "分項說明"
     },
     {
@@ -210,6 +251,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "分項說明"
     },
     {
@@ -224,10 +266,11 @@
         },
         {
           "label": "內容",
-          "value": "1.失敗後願意找出原因，就能（）。\n2.努力卻看不見成果時，也可以嘗試改變或尋求【　　　】。"
+          "value": "1.失敗後願意找出原因，就能【　　　】。\n2.努力卻看不見成果時，也可以嘗試改變或尋求【　　　】。"
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "分項說明"
     },
     {
@@ -246,6 +289,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "分項說明"
     },
     {
@@ -256,10 +300,11 @@
         },
         {
           "label": "內容",
-          "value": "1.【　　　】選手陳怡安曾經奪下奧運示範賽【　　　】，後來因為受傷而轉行創業。\n2.運動沒有教她創業，卻帶給她（）"
+          "value": "1.【　　　】選手陳怡安曾經奪下奧運示範賽【　　　】，後來因為受傷而轉行創業。\n2.運動沒有教她創業，卻帶給她【　　　】"
         }
       ],
       "kind": "section_block",
+      "row_index": 6,
       "section": "舉例印證"
     },
     {
@@ -274,6 +319,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 7,
       "section": "總結"
     }
   ]

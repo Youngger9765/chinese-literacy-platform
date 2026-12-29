@@ -63,11 +63,13 @@
     {
       "kind": "pair",
       "label": "探究問題",
+      "row_index": 1,
       "value": "高地訓練有助於運動表現嗎？"
     },
     {
       "kind": "pair",
       "label": "答案",
+      "row_index": 2,
       "value": "不一定，因人而異。"
     },
     {
@@ -86,11 +88,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "支持證據"
     },
     {
       "kind": "pair",
       "label": "研究結論",
+      "row_index": 4,
       "value": "高地訓練需要考量【　　　】，才可能得到最好成效。"
     }
   ]

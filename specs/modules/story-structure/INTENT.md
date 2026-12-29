@@ -32,8 +32,13 @@ legacy_tests:
   - backend/tests/test_keypoints_to_structure.py
   - backend/tests/test_keypoints_subitem_label_2736.py
   - backend/tests/test_keypoints_prompt_stem_2736.py
-related_issues: [2205, 2261, 2273, 2736]
-last_reviewed: 2026-06-19
+  - backend/tests/test_keypoints_columns_bridge_2736.py
+  - backend/tests/test_story_structure_cell_parser.py
+  - backend/tests/test_story_structure_cell_parser_2776.py
+  - backend/tests/test_structure_answer_key_not_served_2736.py
+  - backend/tests/test_keypoints_every_lesson_completable_4205.py
+related_issues: [2205, 2261, 2273, 2736, 4205, 4206, 4207]
+last_reviewed: 2026-12-29
 owner: young
 ---
 
@@ -124,6 +129,35 @@ keypoints.yml 的 `label_blanks` 經 `keypoints_table_sync.py` 轉成 `【 answe
 ### I-5: □ 選項轉 checkbox
 
 含 `□` + 圈號選項的 cell 必須產出 `interactive_type: checkbox` 與 `options` / `correct_options`
+
+### I-7: 空格只認定一次，三邊共用（#4205）
+
+`cell_to_structure_fields()` 決定一格有哪些空格、順序是什麼（**列名的在前、內容的在後，
+由左到右**）。畫面、計數、送出、批改都照這個順序，⛔ 不要在別的地方再從文字判斷一次
+「哪裡是空格」—— 2026-12 有 56 課填完也交不出去，就是因為畫面跟計數各自判斷。
+
+| 列型 | 空格／選項在哪 |
+|---|---|
+| `fill_blank` | `blank_hints`（只有一格時也有） |
+| `inline_choice` | `blanks`：每格 `{answer}` 或 `{options, correct_option}`，可以混用 |
+| `checkbox` | 自成一行的選項在 `options`／`correct_options`；題幹在 `stem`；題幹或列名裡的空格在 `blanks` |
+
+- `worksheet_rows[].row_index` 指回 `rows`，⛔ 不要用標籤文字配對（標籤會重複）
+- 圓括號**有字 = 老師印的說明**，只有空的 `（　）` 才是空格
+- 原稿本來就印著的中括號寫成 `〖…〗`，畫面再顯示回【…】
+
+### I-8: 教材檔寫的都要上畫面（#4206）
+
+`keypoints_to_structure.py` 認得的欄位寫法約 60 種，**沒認得的不會報錯，學生只會看到少一塊**。
+多了一種新寫法時，`test_keypoints_every_lesson_completable_4205.py` 會指出是哪一課、哪一格。
+
+### I-9: 批改（#4207）
+
+- 一格對一個答案。⛔ 不可以拿整句話當標準答案 —— 比對規則是「寫的字出現在答案裡就算對」，
+  那會讓抄題目的字變成答對
+- 沒有中文字的答案（數字、符號、英文）要完全相同；答案含數字時，數字寫錯不算對
+- 沒有標準答案的空格（開放題）可以寫、不計分
+- 批改不依賴記憶體快取：教材檔算得出來的，任何一台機器都要能批改
 
 ### I-6: Admin 重點表 manifest 必須跟 runtime 同步（禁假綠）
 

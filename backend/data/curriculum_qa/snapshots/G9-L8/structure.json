@@ -1,12 +1,11 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 4,
+    "fill_blank_count": 3,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
     "mode": "fill_blank",
     "primary_labels": [
-      "紐約時報報導",
       "心理學界反應",
       "重大轉折",
       "結論"
@@ -25,7 +24,7 @@
       "label": "凱蒂\n謀\n殺\n案",
       "sub_rows": [
         {
-          "interactive_type": "fill_blank",
+          "interactive_type": "display",
           "label": "紐約時報報導",
           "value": "標題：38人目擊謀殺卻未報警，凸顯社會的冷漠無情，震驚警界。\n(1)被害者：凱蒂\n(2)事發經過：一位女子在街上遭遇兇手多達三次的追殺，時間將近半小時，但38位旁觀者冷漠無情，直到女子被殺死後，才有一個人打電話報警。"
         },
@@ -45,7 +44,7 @@
     {
       "interactive_type": "fill_blank",
       "label": "結論",
-      "value": "【　　　】也可能犯錯，盡信書【　　　】，面對新聞、教科書或專家說法，都要保留「這是真的嗎？」的質疑精神，回到證據去【　　　】與【　　　】，才能一步步逼近真相。"
+      "value": "【　　　】也可能犯錯，盡信書【　　　】，面對新聞、教科書或專家說法，都要保留「這是真的嗎？」的質疑精神，回到證據去〖查核〗與〖檢驗〗，才能一步步逼近真相。"
     }
   ],
   "title": "盡信書不如無書：從一件殺人案談起",
@@ -66,12 +65,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "凱蒂\n謀\n殺\n案"
     },
     {
       "kind": "pair",
       "label": "結論",
-      "value": "【　　　】也可能犯錯，盡信書【　　　】，面對新聞、教科書或專家說法，都要保留「這是真的嗎？」的質疑精神，回到證據去【　　　】與【　　　】，才能一步步逼近真相。"
+      "row_index": 2,
+      "value": "【　　　】也可能犯錯，盡信書【　　　】，面對新聞、教科書或專家說法，都要保留「這是真的嗎？」的質疑精神，回到證據去〖查核〗與〖檢驗〗，才能一步步逼近真相。"
     }
   ]
 }

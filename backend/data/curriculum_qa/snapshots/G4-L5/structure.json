@@ -207,6 +207,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "1.這訓練量對先發選手來說只是「小意思」。"
     },
     {
@@ -217,6 +218,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "2.他「意思意思」捐了點錢，表達對活動的支持。"
     },
     {
@@ -227,6 +229,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "3.相處久了，其實就會知道這個人「沒什麼意思」。"
     },
     {
@@ -237,6 +240,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "4.一直到現在我都還搞不清楚他當初是什麼「意思」。"
     },
     {
@@ -247,6 +251,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "5.他一直找話題跟我聊天，是不是對我「有意思」？"
     },
     {
@@ -257,6 +262,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 6,
       "section": "6.他對很多事情都能分享想法，真是「有意思」的人。"
     },
     {
@@ -267,6 +273,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 7,
       "section": "7.臨時才拜託他幫忙，還真的是有點「不好意思」。"
     },
     {
@@ -277,6 +284,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 8,
       "section": "8.這個展覽結合了許多AI互動，真的「很有意思」。"
     }
   ]

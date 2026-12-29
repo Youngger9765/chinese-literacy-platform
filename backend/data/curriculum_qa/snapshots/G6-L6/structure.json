@@ -1,15 +1,15 @@
 {
   "interaction_profile": {
     "checkbox_count": 4,
-    "fill_blank_count": 13,
+    "fill_blank_count": 6,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
-      "時間【　　　】",
-      "感受【 多選 】",
+      "感受(多選)",
       "原因",
-      "時間【　　　】"
+      "感受(多選)",
+      "原因"
     ],
     "template_kind": "generic"
   },
@@ -25,20 +25,20 @@
       "label": "適應國中的歷程",
       "sub_rows": [
         {
-          "blank_in_label": true,
-          "interactive_type": "fill_blank",
-          "label": "時間【　　　】",
+          "interactive_type": "display",
+          "label": "時間(點)",
           "value": "剛上國中"
         },
         {
           "interactive_type": "checkbox",
-          "label": "感受【 多選 】",
+          "label": "感受(多選)",
           "options": [
             "雀躍興奮",
             "傷心不捨",
             "喜悅無比",
             "非常忙碌"
           ],
+          "select_mode": "multi",
           "value": "①雀躍興奮 ②傷心不捨 ③喜悅無比 ④非常忙碌"
         },
         {
@@ -54,20 +54,20 @@
       "label": "適應國中的歷程",
       "sub_rows": [
         {
-          "blank_in_label": true,
-          "interactive_type": "fill_blank",
-          "label": "時間【　　　】",
+          "interactive_type": "display",
+          "label": "時間(點)",
           "value": "新鮮感退去後"
         },
         {
           "interactive_type": "checkbox",
-          "label": "感受【 多選 】",
+          "label": "感受(多選)",
           "options": [
             "格格不入",
             "如魚得水",
             "倍感壓力",
             "思念不已"
           ],
+          "select_mode": "multi",
           "value": "①格格不入 ②如魚得水 ③倍感壓力 ④思念不已"
         },
         {
@@ -83,19 +83,19 @@
       "label": "適應國中的歷程",
       "sub_rows": [
         {
-          "blank_in_label": true,
-          "interactive_type": "fill_blank",
-          "label": "時間【　　　】",
+          "interactive_type": "display",
+          "label": "時間(點)",
           "value": "遇見小學好友已有新夥伴"
         },
         {
           "interactive_type": "checkbox",
-          "label": "感受【 多選 】",
+          "label": "感受(多選)",
           "options": [
             "恍然大悟",
             "不知所措",
             "無憂無慮"
           ],
+          "select_mode": "multi",
           "value": "①恍然大悟 ②不知所措 ③無憂無慮"
         },
         {
@@ -115,15 +115,13 @@
       "label": "想法轉折",
       "sub_rows": [
         {
-          "blank_in_label": true,
-          "interactive_type": "fill_blank",
-          "label": "時間【　　　】",
+          "interactive_type": "display",
+          "label": "時間(點)",
           "value": ""
         },
         {
-          "blank_in_label": true,
-          "interactive_type": "fill_blank",
-          "label": "感受【 多選 】",
+          "interactive_type": "display",
+          "label": "感受(多選)",
           "value": "對「畢業的淚水」…"
         },
         {
@@ -139,14 +137,13 @@
       "label": "想法轉折",
       "sub_rows": [
         {
-          "blank_in_label": true,
-          "interactive_type": "fill_blank",
-          "label": "時間【　　　】",
+          "interactive_type": "display",
+          "label": "時間(點)",
           "value": "上國中前"
         },
         {
           "interactive_type": "fill_blank",
-          "label": "感受【 多選 】",
+          "label": "感受(多選)",
           "value": "感到【　　　】：為什麼大家這麼難過？"
         },
         {
@@ -162,14 +159,13 @@
       "label": "想法轉折",
       "sub_rows": [
         {
-          "blank_in_label": true,
-          "interactive_type": "fill_blank",
-          "label": "時間【　　　】",
+          "interactive_type": "display",
+          "label": "時間(點)",
           "value": "上國中後"
         },
         {
           "interactive_type": "fill_blank",
-          "label": "感受【 多選 】",
+          "label": "感受(多選)",
           "value": "能夠理解：眼淚是向【　　　】說再見。"
         },
         {
@@ -199,6 +195,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "適應國中的歷程"
     },
     {
@@ -217,6 +214,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "適應國中的歷程"
     },
     {
@@ -235,6 +233,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "適應國中的歷程"
     },
     {
@@ -253,6 +252,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "想法轉折"
     },
     {
@@ -271,6 +271,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "想法轉折"
     },
     {
@@ -289,6 +290,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 6,
       "section": "想法轉折"
     }
   ]

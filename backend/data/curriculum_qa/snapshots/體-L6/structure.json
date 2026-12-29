@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 13,
+    "checkbox_count": 7,
     "fill_blank_count": 2,
-    "inline_choice_count": 0,
+    "inline_choice_count": 6,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -25,13 +25,20 @@
       "label": "寫訓練日誌",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "阿翔行動／反應",
-          "options": [
-            "紮實",
-            "馬虎"
+          "blanks": [
+            {
+              "options": [
+                "紮實",
+                "馬虎"
+              ]
+            },
+            {
+              "options": []
+            }
           ],
-          "value": "①紮實 ②馬虎"
+          "interactive_type": "inline_choice",
+          "label": "阿翔行動／反應",
+          "value": "內容【　　　】，一筆一畫都【　　　】"
         },
         {
           "interactive_type": "checkbox",
@@ -50,13 +57,17 @@
       "label": "訓練日誌被誇獎",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "阿翔行動／反應",
-          "options": [
-            "洋洋得意",
-            "不好意思"
+          "blanks": [
+            {
+              "options": [
+                "洋洋得意",
+                "不好意思"
+              ]
+            }
           ],
-          "value": "①洋洋得意 ②不好意思"
+          "interactive_type": "inline_choice",
+          "label": "阿翔行動／反應",
+          "value": "感到【　　　】，一邊說「哪有啦！」"
         },
         {
           "interactive_type": "checkbox",
@@ -96,13 +107,17 @@
       "label": "聽到教練對大家訓話",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "阿翔行動／反應",
-          "options": [
-            "充滿自信",
-            "自我懷疑"
+          "blanks": [
+            {
+              "options": [
+                "充滿自信",
+                "自我懷疑"
+              ]
+            }
           ],
-          "value": "①充滿自信 ②自我懷疑"
+          "interactive_type": "inline_choice",
+          "label": "阿翔行動／反應",
+          "value": "【　　　】\n，覺得是不是自己沒做好"
         },
         {
           "interactive_type": "checkbox",
@@ -121,13 +136,23 @@
       "label": "傳球被教練糾正",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "阿翔行動／反應",
-          "options": [
-            "很在意",
-            "不在乎"
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "很在意",
+                "不在乎"
+              ]
+            },
+            {
+              "options": []
+            }
           ],
-          "value": "①很在意 ②不在乎"
+          "interactive_type": "inline_choice",
+          "label": "阿翔行動／反應",
+          "value": "【　　　】一沉，\n【　　　】，\n心情【　　　】"
         },
         {
           "interactive_type": "checkbox",
@@ -146,13 +171,20 @@
       "label": "練習失誤，卻又被選上先發",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "阿翔行動／反應",
-          "options": [
-            "不夠資格",
-            "備受肯定"
+          "blanks": [
+            {
+              "options": [
+                "不夠資格",
+                "備受肯定"
+              ]
+            },
+            {
+              "options": []
+            }
           ],
-          "value": "①不夠資格 ②備受肯定"
+          "interactive_type": "inline_choice",
+          "label": "阿翔行動／反應",
+          "value": "覺得自己\n【　　　】\n，擔心【　　　】大家"
         },
         {
           "interactive_type": "checkbox",
@@ -171,13 +203,17 @@
       "label": "收到教練和隊友的提醒和鼓勵",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
-          "label": "阿翔行動／反應",
-          "options": [
-            "自責",
-            "感謝"
+          "blanks": [
+            {
+              "options": [
+                "自責",
+                "感謝"
+              ]
+            }
           ],
-          "value": "①自責 ②感謝"
+          "interactive_type": "inline_choice",
+          "label": "阿翔行動／反應",
+          "value": "心中的烏雲被趕走了，覺得\n【　　　】"
         },
         {
           "interactive_type": "checkbox",
@@ -210,7 +246,7 @@
       "items": [
         {
           "label": "阿翔行動／反應",
-          "value": "①紮實 ②馬虎"
+          "value": "內容【　　　】，一筆一畫都【　　　】"
         },
         {
           "label": "阿翔特質",
@@ -218,13 +254,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "寫訓練日誌"
     },
     {
       "items": [
         {
           "label": "阿翔行動／反應",
-          "value": "①洋洋得意 ②不好意思"
+          "value": "感到【　　　】，一邊說「哪有啦！」"
         },
         {
           "label": "阿翔特質",
@@ -232,6 +269,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "訓練日誌被誇獎"
     },
     {
@@ -246,13 +284,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "遇到學長、教練"
     },
     {
       "items": [
         {
           "label": "阿翔行動／反應",
-          "value": "①充滿自信 ②自我懷疑"
+          "value": "【　　　】\n，覺得是不是自己沒做好"
         },
         {
           "label": "阿翔特質",
@@ -260,13 +299,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "聽到教練對大家訓話"
     },
     {
       "items": [
         {
           "label": "阿翔行動／反應",
-          "value": "①很在意 ②不在乎"
+          "value": "【　　　】一沉，\n【　　　】，\n心情【　　　】"
         },
         {
           "label": "阿翔特質",
@@ -274,13 +314,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "傳球被教練糾正"
     },
     {
       "items": [
         {
           "label": "阿翔行動／反應",
-          "value": "①不夠資格 ②備受肯定"
+          "value": "覺得自己\n【　　　】\n，擔心【　　　】大家"
         },
         {
           "label": "阿翔特質",
@@ -288,13 +329,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 6,
       "section": "練習失誤，卻又被選上先發"
     },
     {
       "items": [
         {
           "label": "阿翔行動／反應",
-          "value": "①自責 ②感謝"
+          "value": "心中的烏雲被趕走了，覺得\n【　　　】"
         },
         {
           "label": "阿翔特質",
@@ -302,6 +344,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 7,
       "section": "收到教練和隊友的提醒和鼓勵"
     },
     {
@@ -312,6 +355,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 8,
       "section": "隊友省思"
     }
   ]

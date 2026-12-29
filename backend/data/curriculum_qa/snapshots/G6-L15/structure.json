@@ -27,7 +27,7 @@
     },
     {
       "interactive_type": "display",
-      "label": "愛冒險的男生與公猴",
+      "label": "愛冒險的男生與公猴\n※請勾選出正確答案(單選)",
       "sub_rows": [
         {
           "interactive_type": "fill_blank",
@@ -58,6 +58,7 @@
     {
       "kind": "pair",
       "label": "提出問題",
+      "row_index": 1,
       "value": "男生出意外的機會遠高於女生，科學研究指出，可能原因有兩個：1.男生較愛【　　　】\n        2.男生較喜歡在別人面前【　　　】。"
     },
     {
@@ -72,16 +73,19 @@
         }
       ],
       "kind": "section_block",
-      "section": "愛冒險的男生與公猴"
+      "row_index": 2,
+      "section": "愛冒險的男生與公猴\n※請勾選出正確答案(單選)"
     },
     {
       "kind": "pair",
       "label": "愛逞強的男生",
+      "row_index": 3,
       "value": "心理學套圈圈實驗：男生有人旁觀時，會站得更遠，顯示出男生比女生更愛【　　　】。"
     },
     {
       "kind": "pair",
       "label": "影片案例",
+      "row_index": 4,
       "value": "《山道猴子的一生》描述一群年輕人借高利貸買車、改車，主角最後在山路飆速時命喪輪底，呈現冒險與逞強可能帶來的嚴重後果。"
     }
   ]

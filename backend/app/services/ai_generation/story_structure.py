@@ -8,6 +8,8 @@ Schema, prompts, and three public functions:
 """
 
 import logging
+import re
+import unicodedata
 
 from google.genai import types as genai_types
 
@@ -222,6 +224,20 @@ async def generate_story_structure(
         return {"rows": [{"label": "錯誤", "value": "無法載入文章重點表，請稍後再試", "interactive_type": "display"}]}
 
 
+_CJK_RE = re.compile(r"[一-鿿]")
+
+
+def _normalize_answer(text: str) -> str:
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).casefold().replace("～", "~")
+
+
+def _alternatives(reference: str) -> set[str]:
+    """「0.03/3％」這種斜線並列的答案，寫任一個都對；`1/3` 是分數，不拆。"""
+    if re.fullmatch(r"\d+/\d+", reference):
+        return {reference}
+    return {part for part in reference.split("/") if part}
+
+
 def _fuzzy_match_chinese(student: str, reference: str, story_text: str = "") -> bool:
     """Check if student answer is semantically close to the reference answer.
 
@@ -234,12 +250,25 @@ def _fuzzy_match_chinese(student: str, reference: str, story_text: str = "") -> 
     if not student or not reference:
         return False
 
-    # Normalize
-    student = student.strip()
-    reference = reference.strip()
+    # 全形／半形、大小寫、空白不影響對錯（＜ 與 <、2~4 與 2～4）
+    student, reference = _normalize_answer(student), _normalize_answer(reference)
+    if not student or not reference:
+        return False
+    if student == reference:
+        return True
 
-    # Strategy 1: Exact match or containment
-    if student == reference or reference in student or student in reference:
+    # 數字、符號、英文答案沒有「意思相近」：1722 就是 1722。
+    # 這裡以前是「有寫就算對」，於是 17 課的數字空格填什麼都對。
+    if not _CJK_RE.search(reference):
+        return student in _alternatives(reference)
+    # 答案裡的數字寫錯（2020年 → 2021年）不能靠其他字相同過關
+    student_digits = set(re.findall(r"\d+", student))
+    if student_digits and not student_digits & set(re.findall(r"\d+", reference)) \
+            and re.search(r"\d", reference):
+        return False
+
+    # Strategy 1: containment
+    if reference in student or student in reference:
         return True
 
     _PARTICLES = set("的了在是有和與也都就把被讓給從到著過嗎呢吧啊、，。！？")
@@ -247,7 +276,7 @@ def _fuzzy_match_chinese(student: str, reference: str, story_text: str = "") -> 
     stu_chars = [c for c in student if c not in _PARTICLES and '一' <= c <= '鿿']
 
     if not ref_chars:
-        return len(student) > 0
+        return False
 
     # Strategy 2: Nickname/abbreviation — student answer appears in story text
     # and shares at least one key character with reference
@@ -259,6 +288,16 @@ def _fuzzy_match_chinese(student: str, reference: str, story_text: str = "") -> 
     # Strategy 3: Character-level overlap >= 50%
     matched = sum(1 for c in ref_chars if c in student)
     return matched / len(ref_chars) >= 0.5
+
+
+def _blank_at(target: dict, blank_idx: int | None) -> dict | None:
+    """這一格第 `blank_idx` 個空格的 `{options, correct_option}` 或 `{answer}`。"""
+    blanks = target.get("blanks")
+    if blanks is None:
+        blanks = [{"answer": a} for a in target.get("blank_hints") or []]
+    if blank_idx is None or not 0 <= blank_idx < len(blanks):
+        return None
+    return blanks[blank_idx]
 
 
 async def grade_story_structure(
@@ -313,11 +352,14 @@ async def grade_story_structure(
 
         total += 1
         correct_answer = target.get("value", "")
+        blank_idx = answer.get("blank_index")
+        # 每個空格一筆答案；勾選題自己那一筆沒有 blank_index，落到下面的 checkbox
+        blank = _blank_at(target, blank_idx)
         result_entry: dict = {"row_index": row_idx}
         if sub_idx is not None:
             result_entry["sub_row_index"] = sub_idx
 
-        if interactive_type == "checkbox":
+        if interactive_type == "checkbox" and blank_idx is None:
             selected = set(answer.get("selected_options") or [])
             expected = set(target.get("correct_options") or [])
             is_correct = selected == expected
@@ -334,17 +376,10 @@ async def grade_story_structure(
                 correct_texts = [options[i] for i in sorted(expected) if i < len(options)]
                 result_entry["feedback"] = f"正確答案是：{'、'.join(correct_texts)}"
 
-        elif interactive_type == "inline_choice":
+        elif blank is not None and blank.get("options"):
             # 一句話裡好幾個空格，各自從自己的小選項組挑一個（#2776）。
-            # 跟多空格 fill_blank 一樣「一個答案項 = 一個空格」，但答案是
-            # 選項索引不是自由文字，所以走獨立分支而非併進下面的 fuzzy match。
-            blanks = target.get("blanks") or []
-            blank_idx = answer.get("blank_index")
-            if blank_idx is None or not (0 <= blank_idx < len(blanks)):
-                total -= 1  # 這個 answer item 沒對應到真正的空格，不計分母
-                continue
-            blank = blanks[blank_idx]
-            options = blank.get("options") or []
+            # 答案是選項索引不是自由文字，所以不走下面的 fuzzy match。
+            options = blank["options"]
             correct_idx = blank.get("correct_option")
             selected_idx = answer.get("selected_option")
             is_correct = (
@@ -363,12 +398,16 @@ async def grade_story_structure(
             else:
                 result_entry["feedback"] = f"正確答案是：{result_entry['correct_answer']}"
         else:
-            # fill_blank: fuzzy text match (per blank when blank_hints present)
+            # 填空：一格對一個答案
             student_value = str(answer.get("value") or "").strip()
-            blank_hints = target.get("blank_hints") or []
-            blank_idx = answer.get("blank_index")
-            if blank_hints and blank_idx is not None and 0 <= blank_idx < len(blank_hints):
-                correct_answer = blank_hints[blank_idx]
+            if blank is not None:
+                correct_answer = str(blank.get("answer") or "").strip()
+                if not correct_answer:
+                    total -= 1  # 開放題或教材沒給答案：讓學生寫，但不計分
+                    continue
+            elif interactive_type != "fill_blank" or target.get("blank_hints"):
+                total -= 1  # 這個 answer item 沒對應到真正的空格，不計分母
+                continue
             else:
                 # ⚠️ `hint` 只在 `value` 為空時才當正解。
                 #    原本是 `hint or value` —— 兩個都有的時候拿 hint，

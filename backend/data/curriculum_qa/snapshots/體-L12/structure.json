@@ -1,10 +1,10 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 5,
-    "inline_choice_count": 0,
+    "fill_blank_count": 3,
+    "inline_choice_count": 2,
     "layout": "worksheet_table",
-    "mode": "fill_blank",
+    "mode": "mixed",
     "primary_labels": [
       "內容",
       "內容",
@@ -47,7 +47,24 @@
           "value": "2-4"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "大方分享",
+                "有所顧忌"
+              ]
+            },
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.佳恩和子皓都是隊上的【　　　】，他們的風格不同，都想成為【　　　】球員。\n2.子皓向佳恩請教，佳恩【　　　】，擔心如果子皓變強，自己先發的位置就【　　　】"
         }
@@ -81,7 +98,33 @@
           "value": "8-10"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "認真分享",
+                "敷衍回應"
+              ]
+            },
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "仍然會",
+                "不再會"
+              ]
+            },
+            {
+              "options": []
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "內容",
           "value": "1.教練提醒：同一個位置的隊友，不只是【　　　】，也要是最佳【　　　】。\n2.佳恩想起幾天前自己對子皓【　　　】，臉紅起來。\n3.後來兩人開始分享【　　　】和對打者的觀察方法。\n4.他們【　　　】比較，但也同時思考還可以從對方身上【　　　】。"
         }
@@ -120,6 +163,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "引出問題"
     },
     {
@@ -130,10 +174,11 @@
         },
         {
           "label": "內容",
-          "value": "1.佳恩和子皓都是隊上的【　　　】，他們的風格不同，都想成為【　　　】球員。\n2.子皓向佳恩請教，佳恩（），擔心如果子皓變強，自己先發的位置就【　　　】"
+          "value": "1.佳恩和子皓都是隊上的【　　　】，他們的風格不同，都想成為【　　　】球員。\n2.子皓向佳恩請教，佳恩【　　　】，擔心如果子皓變強，自己先發的位置就【　　　】"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "問題"
     },
     {
@@ -148,6 +193,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "轉折"
     },
     {
@@ -158,10 +204,11 @@
         },
         {
           "label": "內容",
-          "value": "1.教練提醒：同一個位置的隊友，不只是【　　　】，也要是最佳【　　　】。\n2.佳恩想起幾天前自己對子皓（），臉紅起來。\n3.後來兩人開始分享【　　　】和對打者的觀察方法。\n4.他們（）比較，但也同時思考還可以從對方身上【　　　】。"
+          "value": "1.教練提醒：同一個位置的隊友，不只是【　　　】，也要是最佳【　　　】。\n2.佳恩想起幾天前自己對子皓【　　　】，臉紅起來。\n3.後來兩人開始分享【　　　】和對打者的觀察方法。\n4.他們【　　　】比較，但也同時思考還可以從對方身上【　　　】。"
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "解決與改變"
     },
     {
@@ -176,6 +223,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "結論"
     }
   ]

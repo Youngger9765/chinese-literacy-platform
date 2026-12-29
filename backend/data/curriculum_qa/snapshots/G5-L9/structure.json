@@ -7,9 +7,9 @@
     "mode": "fill_blank",
     "primary_labels": [
       "1",
-      "1",
       "3",
-      "1"
+      "1",
+      "2"
     ],
     "template_kind": "generic"
   },
@@ -25,7 +25,7 @@
       "label": "預言例子",
       "sub_rows": [
         {
-          "interactive_type": "fill_blank",
+          "interactive_type": "display",
           "label": "1",
           "value": "日本漫畫中的夢境\n(1)漫畫內的夢境災難場景和後來2011年東日本大地震高度雷同。\n(2)2025年7月5日會發生大地震和海嘯，引發許多人不安。"
         },
@@ -38,6 +38,11 @@
           "interactive_type": "display",
           "label": "3",
           "value": "瑪雅文明\n有人把瑪雅曆法解讀為2012年12月21日世界末日。"
+        },
+        {
+          "interactive_type": "fill_blank",
+          "label": "",
+          "value": "上述三項災難預言，最後都【　　　】。"
         }
       ],
       "value": ""
@@ -46,6 +51,11 @@
       "interactive_type": "display",
       "label": "人們為何容易相信預言？",
       "sub_rows": [
+        {
+          "interactive_type": "display",
+          "label": "",
+          "value": "一、預言與網路的特性"
+        },
         {
           "interactive_type": "fill_blank",
           "label": "1",
@@ -68,6 +78,11 @@
       "interactive_type": "display",
       "label": "人們為何容易相信預言？",
       "sub_rows": [
+        {
+          "interactive_type": "display",
+          "label": "",
+          "value": "二、心理學解釋"
+        },
         {
           "interactive_type": "fill_blank",
           "label": "1",
@@ -119,13 +134,22 @@
         {
           "label": "3",
           "value": "瑪雅文明\n有人把瑪雅曆法解讀為2012年12月21日世界末日。"
+        },
+        {
+          "label": "",
+          "value": "上述三項災難預言，最後都【　　　】。"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "預言例子"
     },
     {
       "items": [
+        {
+          "label": "",
+          "value": "一、預言與網路的特性"
+        },
         {
           "label": "1",
           "value": "預言通常【　　　】，模糊的說法可以套用到多種情況。"
@@ -140,10 +164,15 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "人們為何容易相信預言？"
     },
     {
       "items": [
+        {
+          "label": "",
+          "value": "二、心理學解釋"
+        },
         {
           "label": "1",
           "value": "【　　　】：只注意那些看似應驗的預言，忽略沒有應驗的預測。"
@@ -158,6 +187,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "人們為何容易相信預言？"
     },
     {
@@ -172,6 +202,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "結論"
     }
   ]

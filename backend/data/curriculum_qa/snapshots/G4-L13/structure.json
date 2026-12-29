@@ -2,7 +2,7 @@
   "interaction_profile": {
     "checkbox_count": 3,
     "fill_blank_count": 2,
-    "inline_choice_count": 1,
+    "inline_choice_count": 2,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -38,7 +38,8 @@
             "感到丟臉"
           ],
           "select_mode": "multi",
-          "value": "【 勾選，可複選 】\n①尷尬 ②生氣 ③感到丟臉"
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①尷尬 ②生氣 ③感到丟臉"
         }
       ],
       "value": ""
@@ -86,7 +87,8 @@
             "害羞"
           ],
           "select_mode": "multi",
-          "value": "【 勾選，可複選 】\n①不是滋味 ②難過 ③害羞"
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①不是滋味 ②難過 ③害羞"
         }
       ],
       "value": ""
@@ -143,10 +145,24 @@
             "困惑"
           ],
           "select_mode": "multi",
-          "value": "【 勾選，可複選 】\n①平靜 ②疲累 ③困惑"
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①平靜 ②疲累 ③困惑"
         }
       ],
       "value": ""
+    },
+    {
+      "blanks": [
+        {
+          "options": [
+            "大起大落",
+            "平靜如水"
+          ]
+        }
+      ],
+      "interactive_type": "inline_choice",
+      "label": "統整",
+      "value": "結合第一段與最後一段，作者寫下這篇小日記，\n是想抒發心情【　　　】的感受。"
     }
   ],
   "title": "感情小日記2──喜歡是什麼？",
@@ -163,13 +179,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "二"
     },
     {
       "items": [
         {
           "label": "事件",
-          "value": "常常和他做（　）的選擇\n①相同 ②不同"
+          "value": "常常和他做【　　　】的選擇"
         },
         {
           "label": "感受",
@@ -177,6 +194,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "二"
     },
     {
@@ -191,6 +209,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "三"
     },
     {
@@ -205,6 +224,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "四"
     },
     {
@@ -219,6 +239,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "四"
     },
     {
@@ -233,7 +254,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 6,
       "section": "五"
+    },
+    {
+      "kind": "pair",
+      "label": "統整",
+      "row_index": 7,
+      "value": "結合第一段與最後一段，作者寫下這篇小日記，\n是想抒發心情【　　　】的感受。"
     }
   ]
 }
