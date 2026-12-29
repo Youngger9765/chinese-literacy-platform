@@ -227,8 +227,14 @@ async def generate_story_structure(
 _CJK_RE = re.compile(r"[一-鿿]")
 
 
+# 幾個字以內的答案要全對（#4208 第 1 點，案主 2026-12-29 決定）
+_EXACT_UP_TO = 3
+
+
 def _normalize_answer(text: str) -> str:
-    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).casefold().replace("～", "~")
+    """只抹平「同一個答案的不同打法」：全半形、空白、大小寫、台／臺、範圍符號。"""
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text)).casefold().replace("台", "臺")
+    return re.sub(r"(?<=[\d一二三四五六七八九十])[-–—~～〜](?=[\d一二三四五六七八九十])", "~", text)
 
 
 def _alternatives(reference: str) -> set[str]:
@@ -238,14 +244,28 @@ def _alternatives(reference: str) -> set[str]:
     return {part for part in reference.split("/") if part}
 
 
-def _fuzzy_match_chinese(student: str, reference: str, story_text: str = "") -> bool:
-    """Check if student answer is semantically close to the reference answer.
+def _bare(text: str) -> str:
+    return re.sub(r"\W", "", text)
 
-    Matching strategies (any one passing = correct):
-    1. Exact match or containment (either direction)
-    2. Nickname/abbreviation: student answer appears in story_text AND shares
-       at least one key character with reference (handles 小戴 vs 戴資穎)
-    3. Character overlap >= 50% of reference key characters
+
+def _is_same_short_answer(student: str, answer: str) -> bool:
+    """字要全對；標點、並列的順序（貓、狗）、括號裡的補充「文（采）」不計較。"""
+    def items(text: str) -> list[str]:
+        return sorted(filter(None, map(_bare, re.split("[、,]", text))))
+
+    forms = [f for f in (answer, re.sub(r"\([^)]*\)", "", answer)) if _bare(f)]
+    return any(_bare(student) == _bare(f) or items(student) == items(f) for f in forms)
+
+
+def _fuzzy_match_chinese(student: str, reference: str, story_text: str = "") -> bool:
+    """學生寫的算不算對。
+
+    `甲/乙` 並列時寫任一個都算，每一個各自套規則：
+    - 三個字以內，或沒有中文字：要全對（`_is_same_short_answer`）
+    - 四個字以上，下面任一項成立就算對：
+      1. 完全相同，或其中一個包含另一個
+      2. 課文裡有的簡稱，且至少一個字相同
+      3. 關鍵字重疊一半以上
     """
     if not student or not reference:
         return False
@@ -266,6 +286,13 @@ def _fuzzy_match_chinese(student: str, reference: str, story_text: str = "") -> 
     if student_digits and not student_digits & set(re.findall(r"\d+", reference)) \
             and re.search(r"\d", reference):
         return False
+    return any(_matches_one(student, answer, story_text) for answer in _alternatives(reference))
+
+
+def _matches_one(student: str, reference: str, story_text: str) -> bool:
+    """`_fuzzy_match_chinese` 對其中一個並列答案的判斷；兩邊都已正規化。"""
+    if len(_bare(reference)) <= _EXACT_UP_TO or not _CJK_RE.search(reference):
+        return _is_same_short_answer(student, reference)
 
     # Strategy 1: containment
     if reference in student or student in reference:

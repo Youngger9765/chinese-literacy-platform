@@ -21,7 +21,10 @@ import yaml
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from app.routes import stories as stories_route  # noqa: E402
-from app.services.ai_generation.story_structure import grade_story_structure  # noqa: E402
+from app.services.ai_generation.story_structure import (  # noqa: E402
+    _fuzzy_match_chinese,
+    grade_story_structure,
+)
 from app.services.lesson_loader import get_lesson_by_id, search_lessons  # noqa: E402
 from app.services.story_structure_qa_lib import is_choice_instruction  # noqa: E402
 from tests.test_live_quiz_engine import auth_header, client, setup_db, student1  # noqa: F401, E402
@@ -290,6 +293,39 @@ def test_copying_words_from_the_question_never_scores(tables):
             bad += [(t["uid"], word, answer) for r in result["results"] if r["correct"]]
     assert tried >= 300, f"只試了 {tried} 題"
     assert not bad, f"{len(bad)}/{tried} 題抄題目就對：{bad[:10]}"
+
+
+def test_short_answers_must_be_fully_correct(tables):
+    """三個字以內要全對：少一個字、換一個字都是錯（#4208 第 1 點）。"""
+    tried, bad = 0, []
+    for t in tables:
+        for change in (lambda a: a[:-1], lambda a: a[:-1] + "龘"):
+            answers = _answers(t, lambda _c, slot: change(slot["answer"]))
+            typed = {(a["row_index"], a.get("sub_row_index"), a.get("blank_index")): a.get("value")
+                     for a in answers}
+            for r in _grade(t, answers)["results"]:
+                answer = r["correct_answer"]
+                value = typed[(r["row_index"], r.get("sub_row_index"), r.get("blank_index"))]
+                if not value or not re.fullmatch(r"[一-鿿]{2,3}", str(answer)):
+                    continue
+                tried += 1
+                if r["correct"]:
+                    bad.append((t["uid"], value, answer))
+    assert tried >= 1400, f"只試了 {tried} 題"
+    assert not bad, f"{len(bad)}/{tried} 題字沒寫對也算對：{bad[:10]}"
+
+
+@pytest.mark.parametrize(("student", "answer", "correct"), [
+    ("自然", "自燃", False), ("燃", "自燃", False), ("會自燃", "自燃", False), ("自燃。", "自燃", True),
+    ("念琴", "陳念琴", False), ("陳念琴", "陳念琴", True),
+    ("高手", "強壯的人/高手", True), ("高", "強壯的人/高手", False), ("強壯的人", "強壯的人/高手", True),
+    ("硯台", "佳硯/硯臺", True), ("狗、貓", "貓、狗", True), ("貓狗", "貓、狗", True), ("貓", "貓、狗", False),
+    ("文", "文（采）", True), ("文采", "文（采）", True), ("采", "文（采）", False),
+    ("三十二", "十二、三", False), ("2-4", "2～4", True), ("24", "2～4", False), ("！", "自燃", False),
+    ("快速眼動", "快速眼動期", True),  # 四個字以上維持原本的寬鬆規則
+])
+def test_what_counts_as_fully_correct(student, answer, correct):
+    assert _fuzzy_match_chinese(student, answer) is correct
 
 
 def test_grading_works_on_an_instance_that_never_served_the_question(client, student1, monkeypatch):

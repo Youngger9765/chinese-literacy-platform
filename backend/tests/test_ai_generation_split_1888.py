@@ -209,14 +209,14 @@ class TestGradeStoryStructureScoringRules:
         assert result["score"] == 100
 
     @pytest.mark.asyncio
-    async def test_fill_blank_nickname_match_scores_correct(self):
-        """fill_blank row with nickname (小戴 for 戴資穎) → correct via fuzzy match."""
+    async def test_fill_blank_nickname_of_a_short_answer_scores_wrong(self):
+        """三個字以內的答案要全對，簡稱（小戴 → 戴資穎）不算（#4208 第 1 點）。"""
         from app.services.ai_generation import grade_story_structure
         structure = self._make_structure()
         story_text = "小戴是台灣最有名的羽球選手，她的全名是戴資穎。"
         answers = [{"row_index": 0, "value": "小戴"}]
         result = await grade_story_structure(structure, answers, story_text=story_text)
-        assert result["results"][0]["correct"] is True
+        assert result["results"][0]["correct"] is False
 
     @pytest.mark.asyncio
     async def test_display_rows_are_skipped_not_graded(self):
