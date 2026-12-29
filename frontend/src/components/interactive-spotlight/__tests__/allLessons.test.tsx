@@ -124,7 +124,12 @@ describe('168 課的內容', () => {
 describe('168 課的畫面', () => {
   const draw = (doc: (typeof lessons)[number], items: ItemStates) =>
     renderToStaticMarkup(<InteractiveSpotlight spotlight={doc} initialState={{ ...buildProgress(doc, items, []) }} />);
-  const text = (html: string) => html.replace(/<textarea[\s\S]*?<\/textarea>/g, '').replace(/<[^>]*>/g, '');
+  /** 學生看得到的字（輸入框裡學生自己打的不算） */
+  const text = (html: string) => {
+    const body = new DOMParser().parseFromString(html, 'text/html').body;
+    body.querySelectorAll('textarea').forEach((box) => box.remove());
+    return body.textContent ?? '';
+  };
 
   it.each([
     ['剛打開', () => ({})],
