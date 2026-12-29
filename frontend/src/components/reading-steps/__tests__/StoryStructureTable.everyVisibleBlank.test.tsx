@@ -113,6 +113,27 @@ describe('文章重點表：看得到的都填了就能提交，而且每一格�
     expect(answers).toContainEqual(expect.objectContaining({ row_index: 0, blank_index: 0, value: '字0' }));
   });
 
+  it('同一格有好幾題：選項畫在第 1 題下面，後面幾題的空格接著數', async () => {
+    const ui = show([{
+      label: '國中時期', interactive_type: 'checkbox', value: '',
+      stem: `1.她${GAP}，做了什麼？(多選)`, options: ['甲', '乙'],
+      stem_after: `2.「既然無路可退，就${GAP}，用成績證明自己。」\n3.獲得${GAP}。`,
+      blanks: [{}, { options: ['正面迎擊', '沮喪逃避'] }, {}],
+    }]);
+    const text = document.querySelector('[data-story-structure-table] tbody')!.textContent!;
+    const order = ['做了什麼？', '甲', '既然無路可退', '正面迎擊', '用成績證明自己', '3.獲得'];
+    expect(order.map((w) => text.indexOf(w))).toEqual(
+      [...order.map((w) => text.indexOf(w))].sort((a, b) => a - b),
+    );
+    expect(order.every((w) => text.includes(w))).toBe(true);
+    const answers = await submitAll(ui);
+    expect(answers).toHaveLength(4);
+    expect(answers).toContainEqual(expect.objectContaining({ blank_index: 0, value: '字0' }));
+    expect(answers).toContainEqual(expect.objectContaining({ blank_index: 1, selected_option: 0 }));
+    expect(answers).toContainEqual(expect.objectContaining({ blank_index: 2, value: '字1' }));
+    expect(answers).toContainEqual(expect.objectContaining({ selected_options: [0] }));
+  });
+
   it('區段標題自己有空格', async () => {
     const ui = show([{
       label: `段落${GAP}`, value: '', interactive_type: 'fill_blank', blank_in_label: true,

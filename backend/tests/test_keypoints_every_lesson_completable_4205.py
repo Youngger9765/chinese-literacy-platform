@@ -39,8 +39,8 @@ MIN_TABLES, MIN_BLANKS, MIN_CHOICES = 160, 1400, 220
 # 如果那是要學生填的，問題在轉換程式，不是在這張表。
 PRINTED_BRACKETS = {"L0094": 2, "L0124": 1, "L0151": 2, "L0156": 1}
 
-# 表頭那一格「鬼火」本身是空格，但同一欄的每一列都印著「鬼火」（#4208 第 4 點，待對原稿）。
-KNOWN_MISSING_BLANKS = {("L0120", "鬼火")}
+# 教材檔把句尾抄進最後一個選項，轉換時還給句子（#4208，2026-12-29 對過原稿）。
+TAIL_IN_OPTION = {("L0042", "沮喪逃避，用成績證明自己。"): "沮喪逃避"}
 # 這一題是排順序不是單選：畫面上做成填順序，不是一組可勾的選項。
 ORDERING_QUESTIONS = {"L0041"}
 
@@ -150,7 +150,7 @@ def test_every_authored_blank_reaches_the_student(tables, authored):
                  and answer in (k[1], k[2], k[1] + k[2])), None)
             if hit is not None:
                 pool[hit] -= 1
-            elif (uid, answer) not in KNOWN_MISSING_BLANKS:
+            else:
                 missing.append((uid, answer))
     assert total >= MIN_BLANKS, f"只數到 {total} 個空格 —— 走訪沒走到"
     assert not missing, f"{len(missing)} 個空格沒上畫面：{missing[:10]}"
@@ -169,7 +169,8 @@ def test_every_authored_choice_reaches_the_student_with_its_answer(tables, autho
 
     missing, total = [], 0
     for uid, (_, choices) in authored.items():
-        for choice in choices:
+        for texts, right in choices:
+            choice = (tuple(TAIL_IN_OPTION.get((uid, x), x) for x in texts), right)
             total += 1
             if choice in served.get(uid, []):
                 served[uid].remove(choice)
@@ -187,12 +188,47 @@ def test_blanks_drawn_equal_blanks_counted(tables):
         for (i, j, cell), full in zip(_cells(t["client"]["rows"]), graded, strict=True):
             drawn = sum(
                 not is_choice_instruction(m.group(0))
-                for field in ("label", "stem" if cell["interactive_type"] == "checkbox" else "value")
+                for field in (("label", "stem", "stem_after") if cell["interactive_type"] == "checkbox"
+                              else ("label", "value"))
                 for m in GAP.finditer(cell.get(field) or "")
             )
             if drawn != len(_slots(full)):
                 bad.append((t["uid"], i, j, f"畫 {drawn} 格、數 {len(_slots(full))} 格"))
     assert not bad, f"{len(bad)} 格對不起來：{bad[:10]}"
+
+
+def test_options_sit_under_the_question_they_belong_to(tables):
+    """「(多選)」那一行後面還有別題時，選項要跟在那一行下面（#4208，原本 3 課排在最後）。"""
+    below = 0
+    for t in tables:
+        for _, _, cell in _cells(t["client"]["rows"]):
+            if cell["interactive_type"] != "checkbox":
+                continue
+            below += bool(cell.get("stem_after"))
+            lines = [ln for ln in (cell.get("stem") or "").split("\n") if ln.strip()]
+            asks = [i for i, ln in enumerate(lines)
+                    if re.search("單選|多選|複選|打勾", ln) and "【" not in ln]
+            assert not asks or asks[-1] == len(lines) - 1, (t["uid"], cell["label"], lines)
+    assert below >= 5, f"只有 {below} 格的選項排在句子中間 —— 規則沒有作用"
+
+
+def test_worksheets_checked_against_the_original(tables):
+    """2026-12-29 對過老師原稿的三課（#4208）。"""
+    by_uid = {t["uid"]: t["client"]["rows"] for t in tables}     # [0] 是標題
+
+    ghost = by_uid["L0120"]         # 表頭「超自然事件｜【　】｜鬼壓床」，結論跨兩欄
+    assert [(s["label"], s["value"]) for s in ghost[1]["sub_rows"]] == [
+        ("①", "【　　　】"), ("②", "鬼壓床")]
+    assert not any("鬼火" in s["label"] for r in ghost for s in r.get("sub_rows") or [])
+    assert ghost[-1]["label"] == "結論" and not ghost[-1].get("sub_rows")
+
+    boxer = by_uid["L0042"][2]["sub_rows"][0]
+    assert boxer["stem"].endswith("(多選)")
+    assert "就【　　　】，用成績證明自己。」" in boxer["stem_after"]
+    assert boxer["blanks"][0]["options"] == ["正面迎擊", "沮喪逃避"]
+
+    # 原稿自己印了兩次。教材檔忠實於原稿，要不要改由教材方決定。
+    assert "就可能開始，就可能開始" in by_uid["L0178"][1]["sub_rows"][1]["value"]
 
 
 def test_worksheet_rows_point_at_the_row_they_came_from(tables):

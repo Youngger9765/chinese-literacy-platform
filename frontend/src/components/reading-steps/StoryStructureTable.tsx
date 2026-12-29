@@ -47,6 +47,8 @@ interface StructureSubRow {
   blanks?: InlineChoiceBlank[];
   /** 勾選題的題幹（選項上面那段話）；裡面也可能有空格。 */
   stem?: string;
+  /** 選項下面還有的句子（同一格的第 2、3 小題）；空格接著 `stem` 往下數。 */
+  stem_after?: string;
 }
 
 interface StructureRow {
@@ -63,6 +65,8 @@ interface StructureRow {
   blanks?: InlineChoiceBlank[];
   /** 勾選題的題幹（選項上面那段話）；裡面也可能有空格。 */
   stem?: string;
+  /** 選項下面還有的句子（同一格的第 2、3 小題）；空格接著 `stem` 往下數。 */
+  stem_after?: string;
   sub_rows?: StructureSubRow[];
 }
 
@@ -323,9 +327,10 @@ function printedText(text: string): string {
   return text.replace(/〖/g, '【').replace(/〗/g, '】');
 }
 
-/** 這一格內容欄的句子。勾選題的 `value` 還帶著選項，句子在 `stem`。 */
+/** 這一格內容欄的句子。勾選題的 `value` 還帶著選項，句子在 `stem` 和 `stem_after`。 */
 function cellBodyText(cell: StructureRow | StructureSubRow): string {
-  return (cell.interactive_type === 'checkbox' ? cell.stem : cell.value) ?? '';
+  if (cell.interactive_type !== 'checkbox') return cell.value ?? '';
+  return `${cell.stem ?? ''}${cell.stem_after ?? ''}`;
 }
 
 interface AnswerSlot {
@@ -1367,7 +1372,7 @@ const StoryStructureTable: React.FC<Props> = ({
         const gradeItem = submitted ? findGradeItem(gradeResults, rowIdx, subIdx) : undefined;
         return (
           <div className="flex flex-col gap-2">
-            {body && renderText(body, cell, labelBlanks, rowIdx, subIdx)}
+            {cell.stem && renderText(cell.stem, cell, labelBlanks, rowIdx, subIdx)}
             <CheckboxCell
               options={cell.options ?? []}
               selected={Array.isArray(answers[key]) ? (answers[key] as number[]) : []}
@@ -1377,6 +1382,14 @@ const StoryStructureTable: React.FC<Props> = ({
               correctOptions={gradeItem?.correct_options ?? cell.correct_options}
               selectMode={cell.select_mode}
             />
+            {cell.stem_after &&
+              renderText(
+                cell.stem_after,
+                cell,
+                labelBlanks + countBlanks(cell.stem ?? ''),
+                rowIdx,
+                subIdx,
+              )}
           </div>
         );
       }

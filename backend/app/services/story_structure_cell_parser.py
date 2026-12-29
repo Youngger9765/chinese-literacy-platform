@@ -247,11 +247,11 @@ def _slots(text: str) -> list[dict]:
     return out
 
 
-def _split_own_choice(text: str) -> tuple[str, dict | None]:
-    """把「自成一行的勾選題」跟它前面的題幹拆開 → (題幹, 選項)。"""
+def _split_own_choice(text: str) -> tuple[str, str, dict | None]:
+    """把「自成一行的勾選題」跟前後的句子拆開 → (選項上面的, 選項下面的, 選項)。"""
     masked = _BLANK_RE.sub(lambda m: "〇" * len(m.group(0)), text)
     if not (_MARKED_OPTION_RE.search(masked) or ("□" in masked and _CIRCLED_NUM_RE.search(masked))):
-        return text, None
+        return text, "", None
     lines, masked_lines = text.split("\n"), masked.split("\n")
     block: list[int] = []
     picked: list[int] = []
@@ -264,15 +264,17 @@ def _split_own_choice(text: str) -> tuple[str, dict | None]:
         block = []
     if picked:
         options = parse_checkbox_options("\n".join(lines[i] for i in picked))
-        stem = "\n".join(ln for i, ln in enumerate(lines) if i not in picked)
+        last = max(picked)
+        stem = "\n".join(ln for i, ln in enumerate(lines[:last]) if i not in picked)
+        after = "\n".join(lines[last + 1:])
     else:
         # 選項接在題幹後面、沒有換行
         first = _CIRCLED_NUM_RE.search(masked)
         start = first.start()
         while start and masked[start - 1] in "□☑ 　":
             start -= 1
-        options, stem = parse_checkbox_options(text[start:]), text[:start]
-    return (stem.strip(), options) if options else (text, None)
+        options, stem, after = parse_checkbox_options(text[start:]), text[:start], ""
+    return (stem.strip(), after.strip(), options) if options else (text, "", None)
 
 
 def _drop_repeated_choice_lines(text: str, inline_options: set[str]) -> str:
@@ -321,7 +323,7 @@ def cell_to_structure_fields(label: str, value: str) -> dict:
 
         fill_blank     只有填空；答案在 `blank_hints`
         inline_choice  句子裡有選擇題空格（可以混填空）；每格在 `blanks`
-        checkbox       自成一行的勾選題在 `options`；題幹在 `stem`，
+        checkbox       自成一行的勾選題在 `options`；題幹在 `stem`，選項下面還有句子時在 `stem_after`；
                        題幹或列名裡若還有空格，一樣在 `blanks`
     """
     label_s = normalize_paren_blanks_to_brackets(label.strip())
@@ -329,14 +331,16 @@ def cell_to_structure_fields(label: str, value: str) -> dict:
 
     captioned = _fill_caption_slots(value_s)
     own: dict | None = None
+    after = ""
     if captioned:
         sentence, value_slots = captioned
     else:
-        sentence, own = _split_own_choice(value_s)
-        value_slots = _slots(sentence)
+        sentence, after, own = _split_own_choice(value_s)
+        value_slots = _slots(sentence) + _slots(after)
 
     inline_options = {o for s in value_slots for o in s.get("options") or []}
     sentence = _drop_repeated_choice_lines(sentence, inline_options)
+    after = _drop_repeated_choice_lines(after, inline_options)
     if own:
         correct = own["correct_options"]
         if set(own["options"]) <= inline_options:
@@ -358,11 +362,13 @@ def cell_to_structure_fields(label: str, value: str) -> dict:
             row["select_mode"] = select_mode
         if sentence:
             row["stem"] = strip_bracket_choices(sentence)
+        if after:
+            row["stem_after"] = strip_bracket_choices(after)
         if slots:
             row["blanks"] = slots
         return row
 
-    row["value"] = strip_bracket_choices(sentence)
+    row["value"] = strip_bracket_choices("\n".join(t for t in (sentence, after) if t))
     if any("options" in s for s in slots):
         row.update(interactive_type="inline_choice", blanks=slots)
     elif slots:

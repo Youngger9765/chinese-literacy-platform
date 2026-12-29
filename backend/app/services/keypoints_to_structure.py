@@ -128,9 +128,25 @@ def _answer_keys(answers: Any) -> set[str]:
     return {str(a).strip() for a in answers}
 
 
+def _tail_out_of_last_option(
+        items: list[tuple[str, str]], stem: str) -> tuple[list[tuple[str, str]], str]:
+    """句子的後半段被抄進最後一個選項 → 還給句子。
+
+    原稿：「既然無路可退，就 ①正面迎擊 ②沮喪逃避，用成績證明自己。」
+    教材檔的選項 2 是「沮喪逃避，用成績證明自己。」。判準是引號：題幹開了「 沒有關，
+    而且只有最後一個選項帶著「，…。」（L0042，2026-12-29 對過原稿）。
+    """
+    m = re.fullmatch(r"([^，。]+)(，[^。]+。)」?", items[-1][1].strip()) if items else None
+    if not m or stem.count("「") <= stem.count("」") or any("，" in t for _, t in items[:-1]):
+        return items, ""
+    return [*items[:-1], (items[-1][0], m.group(1))], f"{m.group(2)}」"
+
+
 def _choice(options: Any, answers: Any, *, node: Any = None,
             stem: Any = "", tail: Any = "") -> Optional[_Choice]:
     items = _option_items(options)
+    if not tail:
+        items, tail = _tail_out_of_last_option(items, str(stem or ""))
     keys = _answer_keys(answers)
     if not items:
         return None
@@ -226,8 +242,36 @@ def _place_printed(text: str, choice: _Choice, token: str) -> tuple[str, bool]:
         start = m.end("open") if m.group("open") else start
         end = m.start("close") if m.group("close") else end
     if choice.multi:
-        return re.sub(r"\n[\s　]*\n", "\n", text[:start] + text[end:]).strip("\n"), True
+        before, after = text[:start], text[end:]
+        note = _NOTE_RE.match(after)
+        if after[note.end() if note else 0:].strip():
+            # 選項後面還有句子 → 記住選項印在哪裡，「(複選)」留在選項上面
+            if note:
+                before, after = before.rstrip() + note.group(0).strip(), after[note.end():]
+            return f"{before.rstrip()}\n{_OWN_LINE}\n{after.lstrip()}", True
+        return re.sub(r"\n[\s　]*\n", "\n", before + after).strip("\n"), True
     return text[:start] + token + text[end:], True
+
+
+_OWN_LINE = "\ue002"
+_NOTE_RE = re.compile(rf"[\s　]*[（(][^（()）]*(?:{'|'.join(_INSTRUCTION_WORDS)})[^（()）]*[)）]")
+
+
+def _own_line_position(text: str, choice: _Choice) -> str:
+    """勾選清單跟在「它那一題」下面，不是整格的最後面。
+
+    「1.…？(多選)⏎2.…⏎3.…」的選項是第 1 題的；排到第 3 題下面，學生看不出在選哪一題
+    （L0042、L0023）。沒寫作答指示、或指示就在最後一行的，維持排在最後。
+    """
+    if _OWN_LINE in text:
+        return text
+    words = _MULTI_WORDS if choice.multi else _SINGLE_WORDS
+    lines = text.split("\n")
+    at = next((i for i, ln in enumerate(lines)
+               if any(w in ln for w in words) and not _TOKEN_RE.search(ln)), None)
+    if at is None or not "".join(lines[at + 1:]).strip():
+        return text
+    return "\n".join([*lines[:at + 1], _OWN_LINE, *lines[at + 1:]])
 
 
 def _place_inline(text: str, choice: _Choice, token: str, n_text_blanks: int) -> Optional[str]:
@@ -301,6 +345,7 @@ def _compose_cell(value: Any, blanks: Any = None, choices: Optional[list[_Choice
         return f"\ue000{pending.index(c)}\ue001"
 
     own_lines: list[str] = []
+    own_choice: Optional[_Choice] = None
     waiting: list[_Choice] = []
     # 整格只有一題選擇、沒有句子可以放 → 自成一行，畫成勾選清單
     bare = len(pending) == 1 and not answers and not str(tail or "").strip() \
@@ -312,6 +357,7 @@ def _compose_cell(value: Any, blanks: Any = None, choices: Optional[list[_Choice
             continue
         if printed and c.multi:
             own_lines.append(c.notation())
+            own_choice = c
         elif not printed:
             waiting.append(c)
     says_multi = any(w in text for w in _MULTI_WORDS) and not any(w in text for w in _SINGLE_WORDS)
@@ -326,10 +372,16 @@ def _compose_cell(value: Any, blanks: Any = None, choices: Optional[list[_Choice
                 # 「給人【　】的感覺。(請打勾，複選)」：那一格用勾的回答，不是用寫的
                 text = _drop_last_gap(text)
             own_lines.append(c.notation())
+            own_choice = c
         else:
             text = placed
 
+    if len(own_lines) == 1 and not bare:
+        text = _own_line_position(text, own_choice)
     text = _fill_gaps(text, answers)
+    if _OWN_LINE in text:
+        text = text.replace(_OWN_LINE, "\n".join(own_lines))
+        own_lines = []
     extra = str(tail or "").strip()
     if extra:
         extra = _fill_gaps(extra, _split_blanks(tail_blanks)[0])
@@ -730,6 +782,9 @@ def _columns_to_structure_table(kp: dict) -> Optional[list[list[str]]]:
             rest = list(zip(keys[1:], columns[1:] + keys[len(columns):]))
     known = {head, *(k for k, _ in rest)}
     bank = kp.get("option_bank")
+    header, rest = _header_with_blank(kp.get("header_row"), head, rest)
+    if header:
+        out.append(header)
 
     for row in rows_in:
         if not isinstance(row, dict):
@@ -743,6 +798,8 @@ def _columns_to_structure_table(kp: dict) -> Optional[list[list[str]]]:
             # 橫跨整列的那一格寫在 `value`（L0004「統整」）
             out.append([cells[0], _render_node(row)])
             continue
+        filled = [k for k, _ in rest if row.get(k) is not None]
+        merged = bool(row.get("merged_note")) and len(filled) == 1
         # 有些列多一欄、沒寫進 `columns`（L0178 的「子題：林詩翔」）
         extra = [(k, k) for k, v in row.items()
                  if isinstance(k, str) and k not in known and k not in _ROW_META_KEYS
@@ -779,9 +836,29 @@ def _columns_to_structure_table(kp: dict) -> Optional[list[list[str]]]:
             if row.get(f"{key}_free_answer"):
                 body += "【　】"          # 開放題：給一格寫，不計分（沒有標準答案）
             cells.append(_compose_cell(body, blanks, choices))
-        if len(cells) >= 3:
+        if merged and len(cells) == 3:
+            # 原稿跨欄合併（L0120「結論」）：不屬於任何一欄，不可以掛在某個欄名底下
+            cells = [cells[0], cells[2]]
+        if len(cells) >= 2:
             out.append(cells)
     return out or None
+
+
+def _header_with_blank(header: Any, head: str, rest: list[tuple[str, str]]) \
+        -> tuple[Optional[list[str]], list[tuple[str, str]]]:
+    """欄名自己就是空格（L0120：「超自然事件｜【　】｜鬼壓床」）→ (表頭列, 改過的欄名)。
+
+    畫面把每一欄轉成一列、欄名印在每一列前面，照印的話答案就在旁邊。所以多畫一列
+    表頭讓學生填，底下各列改用 ①② 對回表頭的那一欄。
+    """
+    if not isinstance(header, Mapping) or not any(header.get(f"{k}_blanks") for k, _ in rest):
+        return None, rest
+    cells, named = [_text_only(header.get(head)) or head], []
+    for i, (key, shown) in enumerate(rest):
+        blanks = header.get(f"{key}_blanks")
+        cells += [_CIRCLED[i], _compose_cell(header.get(key), blanks) if blanks else shown]
+        named.append((key, _CIRCLED[i] if blanks else f"{_CIRCLED[i]}{shown}"))
+    return cells, named
 
 
 def _head_cell(row: dict, head: str) -> str:

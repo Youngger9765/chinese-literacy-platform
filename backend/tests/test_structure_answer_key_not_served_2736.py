@@ -48,6 +48,7 @@ ALLOWED_ROW_KEYS = {
     "select_mode",       # "single"/"multi" —— 純粹的作答方式提示，不是答案（#2776）
     "blanks",            # inline_choice 每個空格自己的選項（不含 correct_option，#2776）
     "stem",              # 勾選題選項上面那段題幹；空格一樣挖空後才送（#4206）
+    "stem_after",        # 選項下面的句子；跟 stem 一樣先把答案挖成空格才送（#4208）
 }
 
 # 掃不到課的時候 `0 個違規` 也會綠。這個下限讓那種情況講實話。

@@ -237,7 +237,7 @@ def verify_interaction_profile_contract(structure: dict) -> list[str]:
     for i, row in enumerate(rows):
         for j, cell in enumerate([row, *(row.get("sub_rows") or [])]):
             where = f"rows[{i}]" + (f".sub_rows[{j - 1}]" if j else "")
-            for field in ("label", "value", "stem"):
+            for field in ("label", "value", "stem", "stem_after"):
                 check_value(str(cell.get(field) or ""), f"{where}.{field}")
 
     return errors

@@ -153,7 +153,7 @@ def _strip_distractor_marks(text: str) -> str:
 # 回測鎖：backend/tests/test_structure_answer_key_not_served_2736.py
 _CLIENT_VISIBLE_ROW_KEYS = frozenset(
     {"label", "value", "interactive_type", "options", "sub_rows", "blank_in_label",
-     "blanks", "select_mode", "stem"}
+     "blanks", "select_mode", "stem", "stem_after"}
 )
 
 
@@ -167,7 +167,7 @@ def _sanitize_row_for_client(row: dict) -> dict:
     out = {k: v for k, v in row.items() if k in _CLIENT_VISIBLE_ROW_KEYS}
     # ⚠️ 挖空不分列型。原本只在 fill_blank 時做，checkbox 列整條跳過 ——
     #    於是 `【①上升】`、`【文旦】` 這些答案原樣送出去（9 課 / 39 處）。
-    for field in ("label", "value", "stem"):
+    for field in ("label", "value", "stem", "stem_after"):
         if out.get(field):
             out[field] = _strip_distractor_marks(_strip_blank_answers(out[field]))
     if out.get("options"):

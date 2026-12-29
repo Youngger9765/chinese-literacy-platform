@@ -140,7 +140,7 @@ keypoints.yml 的 `label_blanks` 經 `keypoints_table_sync.py` 轉成 `【 answe
 |---|---|
 | `fill_blank` | `blank_hints`（只有一格時也有） |
 | `inline_choice` | `blanks`：每格 `{answer}` 或 `{options, correct_option}`，可以混用 |
-| `checkbox` | 自成一行的選項在 `options`／`correct_options`；題幹在 `stem`；題幹或列名裡的空格在 `blanks` |
+| `checkbox` | 自成一行的選項在 `options`／`correct_options`；題幹在 `stem`，選項下面還有句子時在 `stem_after`；這些句子或列名裡的空格在 `blanks` |
 
 - `worksheet_rows[].row_index` 指回 `rows`，⛔ 不要用標籤文字配對（標籤會重複）
 - 圓括號**有字 = 老師印的說明**，只有空的 `（　）` 才是空格
@@ -150,6 +150,12 @@ keypoints.yml 的 `label_blanks` 經 `keypoints_table_sync.py` 轉成 `【 answe
 
 `keypoints_to_structure.py` 認得的欄位寫法約 60 種，**沒認得的不會報錯，學生只會看到少一塊**。
 多了一種新寫法時，`test_keypoints_every_lesson_completable_4205.py` 會指出是哪一課、哪一格。
+
+- 選項跟在自己那一題下面（「(多選)」那一行之後），⛔ 不要排到整格最後 —— 同一格還有第 2、3 題時，
+  學生看不出在選哪一題
+- 欄名自己是空格的表（L0120「超自然事件｜【　】｜鬼壓床」）：多畫一列表頭讓學生填，底下各列用 ①② 對回去，
+  ⛔ 不要把欄名印在每一列前面，那就是答案
+- 原稿跨欄合併的列（`merged_note`）不掛任何欄名
 
 ### I-9: 批改（#4207）
 
