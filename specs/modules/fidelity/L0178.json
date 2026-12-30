@@ -10,6 +10,13 @@
       "passed": true,
       "exit": 0
     },
+    "errata": {
+      "yaml_sha256": "1901-1d1d-94ea-40e8",
+      "checked": 1,
+      "status": "pass",
+      "passed": true,
+      "exit": 0
+    },
     "full_text_annotate.h4jud": {
       "yaml_sha256": "1a88-8be0-9ed0-9f58",
       "checked": 10,

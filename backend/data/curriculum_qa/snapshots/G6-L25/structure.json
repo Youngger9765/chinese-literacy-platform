@@ -6,7 +6,7 @@
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
-      "今【　　　】",
+      "今（第一段）",
       "起因",
       "經過",
       "轉折"
@@ -30,7 +30,7 @@
         }
       ],
       "interactive_type": "inline_choice",
-      "label": "今【　　　】",
+      "label": "今（第一段）",
       "value": "天氣很好，而心情【　　　】"
     },
     {
@@ -76,7 +76,8 @@
             "快樂"
           ],
           "select_mode": "multi",
-          "value": "1.當下感受：【 勾選，可複選 】\n①震驚 ②失落 ③混亂 ④悸動 ⑤勇敢 ⑥不甘心 ⑦快樂"
+          "stem": "1.當下感受：（勾選，可複選）",
+          "value": "1.當下感受：（勾選，可複選）\n①震驚 ②失落 ③混亂 ④悸動 ⑤勇敢 ⑥不甘心 ⑦快樂"
         },
         {
           "interactive_type": "display",
@@ -140,17 +141,18 @@
     {
       "kind": "pair",
       "label": "今（第一段）",
-      "value": "天氣很好，而心情（　）\n①沉悶 ②平靜"
+      "row_index": 1,
+      "value": "天氣很好，而心情【　　　】"
     },
     {
       "items": [
         {
           "label": "起因",
-          "value": "聽到同學說喜歡的人（　），\n①有交往對象了 ②也喜歡自己"
+          "value": "聽到同學說喜歡的人【　　　】，"
         },
         {
           "label": "",
-          "value": "而感到（　）\n①出乎意料 ②理所當然"
+          "value": "而感到【　　　】"
         },
         {
           "label": "經過",
@@ -170,25 +172,28 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "昔（第二段～第五段）"
     },
     {
       "items": [
         {
           "label": "",
-          "value": "比起聽到消息的當下，心情（　）許多，\n①緩和 ②激動"
+          "value": "比起聽到消息的當下，心情【　　　】許多，"
         },
         {
           "label": "",
-          "value": "覺得真心喜歡一個人是（　）的。\n①浪費 ②值得"
+          "value": "覺得真心喜歡一個人是【　　　】的。"
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "今（第六段）"
     },
     {
       "kind": "pair",
       "label": "統整",
+      "row_index": 4,
       "value": "本篇小日記主要在抒發自己【　　　】後，調適心情的歷程。"
     }
   ]

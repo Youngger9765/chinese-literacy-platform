@@ -43,7 +43,12 @@ interface StructureSubRow {
   options?: string[];
   correct_options?: number[];
   select_mode?: 'single' | 'multi';
+  /** 每個空格一筆，列名的在前、內容的在後，由左到右。 */
   blanks?: InlineChoiceBlank[];
+  /** 勾選題的題幹（選項上面那段話）；裡面也可能有空格。 */
+  stem?: string;
+  /** 選項下面還有的句子（同一格的第 2、3 小題）；空格接著 `stem` 往下數。 */
+  stem_after?: string;
 }
 
 interface StructureRow {
@@ -56,18 +61,26 @@ interface StructureRow {
   options?: string[];
   correct_options?: number[];
   select_mode?: 'single' | 'multi';
+  /** 每個空格一筆，列名的在前、內容的在後，由左到右。 */
   blanks?: InlineChoiceBlank[];
+  /** 勾選題的題幹（選項上面那段話）；裡面也可能有空格。 */
+  stem?: string;
+  /** 選項下面還有的句子（同一格的第 2、3 小題）；空格接著 `stem` 往下數。 */
+  stem_after?: string;
   sub_rows?: StructureSubRow[];
 }
 
 interface WorksheetPairRow {
   kind: 'pair';
+  /** 這一列對應 `rows` 的第幾筆。舊版後端沒有，退回用標籤配對。 */
+  row_index?: number;
   label: string;
   value: string;
 }
 
 interface WorksheetSectionBlockRow {
   kind: 'section_block';
+  row_index?: number;
   section: string;
   items: { label: string; value: string }[];
 }
@@ -289,11 +302,6 @@ function isValidGradeResult(value: unknown): value is GradeResult {
 }
 
 
-function cellInteractiveText(cell: StructureRow | StructureSubRow): string {
-  if ('blank_in_label' in cell && cell.blank_in_label) return cell.label;
-  return cell.value;
-}
-
 /** 學習單把作答指示寫在跟空格同一種括號裡：`【單選】`、`【勾選，可複選】`。 */
 const INSTRUCTION_WORDS = ['單選', '多選', '複選', '勾選', '打勾'];
 
@@ -314,11 +322,66 @@ function countBlanks(text: string): number {
   return all.filter((m) => !isInstructionBlank(m.slice(1, -1))).length;
 }
 
-function classifyInteractive(value: string): InteractiveType {
-  // 用不帶 /g 的 literal，.test() 不會推進 lastIndex（共用單例會有殘留狀態）
-  // 只有指示語、沒有真空格的 cell 是純文字 —— 判成 fill_blank 會畫出一個
-  // 填不了的輸入框，把「單選」兩個字吃掉，學生連要勾幾個都看不到。
-  return countBlanks(value) > 0 ? 'fill_blank' : 'display';
+/** 印好的 【人名】 在傳輸時寫成 〖人名〗，免得被當成空格；畫面上還原成教材的樣子。 */
+function printedText(text: string): string {
+  return text.replace(/〖/g, '【').replace(/〗/g, '】');
+}
+
+/** 這一格內容欄的句子。勾選題的 `value` 還帶著選項，句子在 `stem` 和 `stem_after`。 */
+function cellBodyText(cell: StructureRow | StructureSubRow): string {
+  if (cell.interactive_type !== 'checkbox') return cell.value ?? '';
+  return `${cell.stem ?? ''}${cell.stem_after ?? ''}`;
+}
+
+interface AnswerSlot {
+  kind: 'text' | 'choice' | 'checkbox';
+  /** 勾選題自己那一筆沒有 blankIdx。 */
+  blankIdx?: number;
+}
+
+/**
+ * 這一格要學生作答的每一個位置。**計數、送出、畫面都只看這一份。**
+ *
+ * 以前三邊各自判斷：畫面看原始文字、計數看 `interactive_type`、送出再看一次，
+ * 同一格只要三邊認定不同，學生就會「看得到的都填了，提交鈕還是灰的」。
+ */
+function answerSlots(cell: StructureRow | StructureSubRow): AnswerSlot[] {
+  if (cell.interactive_type === 'display') return [];
+  const drawn = countBlanks(cell.label) + countBlanks(cellBodyText(cell));
+  // AI 產生的填空列，文字裡沒有【】，整格就是一個輸入框
+  const n = cell.interactive_type === 'fill_blank' ? Math.max(drawn, 1) : drawn;
+  const slots: AnswerSlot[] = Array.from({ length: n }, (_, blankIdx) => ({
+    kind: cell.blanks?.[blankIdx]?.options?.length ? 'choice' : 'text',
+    blankIdx,
+  }));
+  if (cell.interactive_type === 'checkbox') slots.push({ kind: 'checkbox' });
+  return slots;
+}
+
+/** 整張表的作答位置，連同它們的答案鍵。區段標題自己也可能有空格。 */
+function allAnswerSlots(rows: StructureRow[]) {
+  return rows.flatMap((row, rowIdx) => {
+    const cells: [StructureRow | StructureSubRow, number | undefined][] = [
+      [row, undefined],
+      ...(row.sub_rows ?? []).map(
+        (sub, subIdx): [StructureSubRow, number] => [sub, subIdx],
+      ),
+    ];
+    return cells.flatMap(([cell, subIdx]) =>
+      answerSlots(cell).map((slot) => ({
+        ...slot,
+        rowIdx,
+        subIdx,
+        key: answerKey(rowIdx, subIdx, slot.blankIdx),
+      })),
+    );
+  });
+}
+
+function isSlotAnswered(kind: AnswerSlot['kind'], value: AnswerMap[string] | undefined): boolean {
+  if (kind === 'checkbox') return Array.isArray(value) && value.length > 0;
+  if (kind === 'choice') return typeof value === 'number';
+  return typeof value === 'string' && value.trim().length > 0;
 }
 
 /**
@@ -328,8 +391,7 @@ function classifyInteractive(value: string): InteractiveType {
  * `rows` and `worksheet_rows` are built server-side from the same source list,
  * in the same order, one `rows` entry per non-title group and one
  * `worksheet_rows` entry per non-title 'pair'/'section_block' group
- * (`backend/app/routes/stories.py` `_merge_parsed_to_structure_rows` /
- * `_build_worksheet_rows`). So the Nth worksheet row carrying a given
+ * (`backend/app/routes/stories.py`). So the Nth worksheet row carrying a given
  * (label, has-sub-rows) shape always corresponds to the Nth `rows` entry with
  * that same shape — even when two unrelated worksheet rows happen to share
  * identical label text. That happens for real: a "tail" sentence re-uses its
@@ -344,6 +406,9 @@ function classifyInteractive(value: string): InteractiveType {
  * then live-updated every other box carrying the same label (2026-10-16
  * field report: typing in the first blank of a multi-blank 文章重點表 made
  * later blanks show the same text).
+ *
+ * The backend now sends `row_index` with each worksheet row, so nothing has to
+ * be matched by label any more; the matching below only serves older payloads.
  */
 function buildWorksheetRowIndexMap(
   rows: StructureRow[],
@@ -351,6 +416,7 @@ function buildWorksheetRowIndexMap(
 ): number[] {
   const consumedCount = new Map<string, number>();
   return worksheetRows.map((wsRow) => {
+    if (wsRow.row_index !== undefined) return wsRow.row_index;
     const isSection = wsRow.kind !== 'pair';
     const label = isSection ? wsRow.section : wsRow.label;
     const occurrenceKey = `${isSection ? 1 : 0}:${label}`;
@@ -470,7 +536,7 @@ const InlineBlankInput: React.FC<InlineBlankInputProps> = ({
   gradeItem,
   compact,
 }) => {
-  const width = compact ? 'w-16' : 'w-24';
+  const width = compact ? 'w-16 max-w-full' : 'w-24 max-w-full';
   if (submitted && gradeItem) {
     const isCorrect = gradeItem.correct;
     return (
@@ -491,14 +557,86 @@ const InlineBlankInput: React.FC<InlineBlankInputProps> = ({
       onChange={(e) => onChange(e.target.value)}
       placeholder="　"
       {...{ [STORY_STRUCTURE_INTERACTIVE_ATTR]: 'fill_blank' }}
-      className={`${width} inline-block bg-transparent border-b-2 border-gray-800 text-sm text-center focus:outline-hidden focus:border-amber-600 mx-0.5`}
+      className={`${width} min-w-0 inline-block bg-transparent border-b-2 border-gray-800 text-sm text-center focus:outline-hidden focus:border-amber-600 mx-0.5`}
       disabled={submitted}
     />
   );
 };
 
+// ── InlineChoicePicker ───────────────────────────────────────────────────────
+// 一句話裡的一個空格，配一組小選項（單選）。跟 CheckboxCell 不同的地方：
+// 這是「句子裡的一個空格」不是「獨立一題」——所以用緊湊的按鈕列，不是整欄
+// 卡片，讓它塞得進 InlineWorksheetContent 那種行內排版（#2776）。
+
+interface InlineChoicePickerProps {
+  options: string[];
+  selected?: number;
+  onChange: (idx: number) => void;
+  submitted: boolean;
+  gradeItem?: GradeResultItem;
+  compact?: boolean;
+}
+
+const InlineChoicePicker: React.FC<InlineChoicePickerProps> = ({
+  options,
+  selected,
+  onChange,
+  submitted,
+  gradeItem,
+  compact,
+}) => {
+  if (submitted && gradeItem) {
+    const isCorrect = gradeItem.correct;
+    const shown =
+      selected !== undefined && selected >= 0 && selected < options.length
+        ? options[selected]
+        : '（未選）';
+    return (
+      <span
+        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 mx-0.5 text-sm border-b-2 ${
+          isCorrect ? 'border-emerald-500 text-emerald-800' : 'border-red-500 text-red-800'
+        }`}
+        title={!isCorrect ? gradeItem.feedback : undefined}
+      >
+        {shown}
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className={`inline-flex flex-wrap items-center gap-1 mx-0.5 align-middle ${compact ? '' : 'py-0.5'}`}
+      {...{ [STORY_STRUCTURE_INTERACTIVE_ATTR]: 'inline_choice' }}
+    >
+      {options.map((opt, idx) => (
+        <button
+          key={idx}
+          type="button"
+          onClick={() => onChange(idx)}
+          disabled={submitted}
+          className={`px-2 py-0.5 rounded-full border text-xs font-medium transition-colors ${
+            selected === idx
+              ? 'border-amber-500 bg-amber-100 text-amber-900'
+              : 'border-gray-300 bg-white text-gray-600 hover:border-amber-400 hover:bg-amber-50'
+          }`}
+        >
+          {opt}
+        </button>
+      ))}
+    </span>
+  );
+};
+
+// ── 句子＋空格 ──────────────────────────────────────────────────────────────
+// 找出 【…】 的位置，原地插輸入框或選項。填空跟選擇題常常混在同一句話裡
+// （#2785），所以由同一個元件畫 —— 分成兩個的時候，句子走錯邊就會少畫一種。
+
 interface InlineWorksheetContentProps {
   text: string;
+  /** 這一格的空格清單；帶 `options` 的那格畫成選項，其餘畫成輸入框。 */
+  blanks?: InlineChoiceBlank[];
+  /** 這段文字的第一個空格在 `blanks` 裡排第幾（內容欄要跳過列名的空格）。 */
+  slotOffset?: number;
   rowIdx: number;
   subIdx?: number;
   answers: AnswerMap;
@@ -509,6 +647,8 @@ interface InlineWorksheetContentProps {
 
 const InlineWorksheetContent: React.FC<InlineWorksheetContentProps> = ({
   text,
+  blanks,
+  slotOffset = 0,
   rowIdx,
   subIdx,
   answers,
@@ -519,12 +659,12 @@ const InlineWorksheetContent: React.FC<InlineWorksheetContentProps> = ({
   const parts = useMemo(() => {
     const nodes: React.ReactNode[] = [];
     let last = 0;
-    let blankIdx = 0;
+    let blankIdx = slotOffset;
     const re = new RegExp(INLINE_BLANK_RE.source, 'g');
     let match: RegExpExecArray | null;
     while ((match = re.exec(text)) !== null) {
       if (match.index > last) {
-        nodes.push(<span key={`t-${last}`}>{text.slice(last, match.index)}</span>);
+        nodes.push(<span key={`t-${last}`}>{printedText(text.slice(last, match.index))}</span>);
       }
       // 作答指示（`【單選】`）不是空格 —— 畫成輸入框會把「單選」兩個字吃掉，
       // 學生連要勾幾個都看不到，而且那個框他永遠填不了。當標籤顯示。
@@ -541,29 +681,46 @@ const InlineWorksheetContent: React.FC<InlineWorksheetContentProps> = ({
         continue;
       }
       const key = answerKey(rowIdx, subIdx, blankIdx);
+      const gradeItem = submitted
+        ? findGradeItem(gradeResults, rowIdx, subIdx, blankIdx)
+        : undefined;
+      const options = blanks?.[blankIdx]?.options;
+      last = match.index + match[0].length;
+      if (options?.length) {
+        nodes.push(
+          <InlineChoicePicker
+            key={`b-${blankIdx}`}
+            options={options}
+            selected={typeof answers[key] === 'number' ? (answers[key] as number) : undefined}
+            onChange={(idx) => setAnswer(key, idx)}
+            submitted={submitted}
+            gradeItem={gradeItem}
+            compact
+          />,
+        );
+        blankIdx += 1;
+        continue;
+      }
       nodes.push(
-        <span key={`b-${blankIdx}`} className="inline-flex items-baseline">
+        <span key={`b-${blankIdx}`} className="inline-flex max-w-full items-baseline">
           <span>【</span>
           <InlineBlankInput
             value={typeof answers[key] === 'string' ? (answers[key] as string) : ''}
             onChange={(v) => setAnswer(key, v)}
             submitted={submitted}
-            gradeItem={
-              submitted ? findGradeItem(gradeResults, rowIdx, subIdx, blankIdx) : undefined
-            }
+            gradeItem={gradeItem}
             compact
           />
           <span>】</span>
         </span>,
       );
       blankIdx += 1;
-      last = match.index + match[0].length;
     }
     if (last < text.length) {
-      nodes.push(<span key={`t-${last}`}>{text.slice(last)}</span>);
+      nodes.push(<span key={`t-${last}`}>{printedText(text.slice(last))}</span>);
     }
     return nodes;
-  }, [text, rowIdx, subIdx, answers, setAnswer, submitted, gradeResults]);
+  }, [text, blanks, slotOffset, rowIdx, subIdx, answers, setAnswer, submitted, gradeResults]);
 
   return <span className="text-sm leading-relaxed whitespace-pre-line wrap-break-word">{parts}</span>;
 };
@@ -737,180 +894,15 @@ const CheckboxCell: React.FC<CheckboxCellProps> = ({
   );
 };
 
-// ── InlineChoicePicker ───────────────────────────────────────────────────────
-// 一句話裡的一個空格，配一組小選項（單選）。跟 CheckboxCell 不同的地方：
-// 這是「句子裡的一個空格」不是「獨立一題」——所以用緊湊的按鈕列，不是整欄
-// 卡片，讓它塞得進 InlineWorksheetContent 那種行內排版（#2776）。
-
-interface InlineChoicePickerProps {
-  options: string[];
-  selected?: number;
-  onChange: (idx: number) => void;
-  submitted: boolean;
-  gradeItem?: GradeResultItem;
-  compact?: boolean;
-}
-
-const InlineChoicePicker: React.FC<InlineChoicePickerProps> = ({
-  options,
-  selected,
-  onChange,
-  submitted,
-  gradeItem,
-  compact,
-}) => {
-  if (submitted && gradeItem) {
-    const isCorrect = gradeItem.correct;
-    const shown =
-      selected !== undefined && selected >= 0 && selected < options.length
-        ? options[selected]
-        : '（未選）';
-    return (
-      <span
-        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 mx-0.5 text-sm border-b-2 ${
-          isCorrect ? 'border-emerald-500 text-emerald-800' : 'border-red-500 text-red-800'
-        }`}
-        title={!isCorrect ? gradeItem.feedback : undefined}
-      >
-        {shown}
-      </span>
-    );
-  }
-
-  return (
-    <span
-      className={`inline-flex flex-wrap items-center gap-1 mx-0.5 align-middle ${compact ? '' : 'py-0.5'}`}
-      {...{ [STORY_STRUCTURE_INTERACTIVE_ATTR]: 'inline_choice' }}
-    >
-      {options.map((opt, idx) => (
-        <button
-          key={idx}
-          type="button"
-          onClick={() => onChange(idx)}
-          disabled={submitted}
-          className={`px-2 py-0.5 rounded-full border text-xs font-medium transition-colors ${
-            selected === idx
-              ? 'border-amber-500 bg-amber-100 text-amber-900'
-              : 'border-gray-300 bg-white text-gray-600 hover:border-amber-400 hover:bg-amber-50'
-          }`}
-        >
-          {opt}
-        </button>
-      ))}
-    </span>
-  );
-};
-
-// ── Inline choice sentence (worksheet table cells) ──────────────────────────
-// 跟 InlineWorksheetContent 是同一套「找 【…】 位置插元件」的邏輯，差別只在
-// 插的是選項按鈕不是文字輸入框。兩者分開寫是因為判分方式完全不同（索引比對
-// vs 模糊文字比對）——硬併成一個元件反而讓兩種資料形狀互相打架。
-
-interface InlineChoiceContentProps {
-  text: string;
-  blanks: InlineChoiceBlank[];
-  rowIdx: number;
-  subIdx?: number;
-  answers: AnswerMap;
-  setAnswer: (key: string, value: string | number[] | number) => void;
-  submitted: boolean;
-  gradeResults: GradeResultItem[];
-}
-
-const InlineChoiceContent: React.FC<InlineChoiceContentProps> = ({
-  text,
-  blanks,
-  rowIdx,
-  subIdx,
-  answers,
-  setAnswer,
-  submitted,
-  gradeResults,
-}) => {
-  const parts = useMemo(() => {
-    const nodes: React.ReactNode[] = [];
-    let last = 0;
-    let blankIdx = 0;
-    const re = new RegExp(INLINE_BLANK_RE.source, 'g');
-    let match: RegExpExecArray | null;
-    while ((match = re.exec(text)) !== null) {
-      if (match.index > last) {
-        nodes.push(<span key={`t-${last}`}>{text.slice(last, match.index)}</span>);
-      }
-      if (isInstructionBlank(match[1])) {
-        nodes.push(
-          <span
-            key={`i-${match.index}`}
-            className="inline-flex items-baseline px-1.5 py-0.5 mx-0.5 rounded-sm text-xs font-semibold bg-amber-100 text-amber-800 align-middle"
-          >
-            {match[1].trim()}
-          </span>,
-        );
-        last = match.index + match[0].length;
-        continue;
-      }
-      // 這個空格沒有對應的選項組 —— 資料跟句子對不上，寧可留原樣的空格記號
-      // 也不要憑空造一組選項出來騙學生。
-      const blank = blanks[blankIdx];
-      if (!blank) {
-        nodes.push(<span key={`b-${blankIdx}`}>【　　　】</span>);
-        blankIdx += 1;
-        last = match.index + match[0].length;
-        continue;
-      }
-      // 有這一格、但沒有 options —— 那是**填空**。一格裡同時有填空與選擇題
-      // 是真實形狀（L0102「1 個填空 + 2 個選擇」，#2785），要給輸入框，
-      // 不然學生看得到卻填不了。
-      // ⚠️ 上面只判 `!blank`，而 `{}` 是 truthy —— options 是 undefined 就這樣
-      // 傳進 `InlineChoicePicker`，那一格會直接拋錯、整列不見。
-      if (!blank.options || blank.options.length === 0) {
-        const textKey = answerKey(rowIdx, subIdx, blankIdx);
-        nodes.push(
-          <InlineBlankInput
-            key={`b-${blankIdx}`}
-            value={typeof answers[textKey] === 'string' ? (answers[textKey] as string) : ''}
-            onChange={(v) => setAnswer(textKey, v)}
-            submitted={submitted}
-            gradeItem={submitted ? findGradeItem(gradeResults, rowIdx, subIdx, blankIdx) : undefined}
-            compact
-          />,
-        );
-        blankIdx += 1;
-        last = match.index + match[0].length;
-        continue;
-      }
-      const key = answerKey(rowIdx, subIdx, blankIdx);
-      nodes.push(
-        <InlineChoicePicker
-          key={`b-${blankIdx}`}
-          options={blank.options}
-          selected={typeof answers[key] === 'number' ? (answers[key] as number) : undefined}
-          onChange={(idx) => setAnswer(key, idx)}
-          submitted={submitted}
-          gradeItem={submitted ? findGradeItem(gradeResults, rowIdx, subIdx, blankIdx) : undefined}
-          compact
-        />,
-      );
-      blankIdx += 1;
-      last = match.index + match[0].length;
-    }
-    if (last < text.length) {
-      nodes.push(<span key={`t-${last}`}>{text.slice(last)}</span>);
-    }
-    return nodes;
-  }, [text, blanks, rowIdx, subIdx, answers, setAnswer, submitted, gradeResults]);
-
-  return <span className="text-sm leading-relaxed whitespace-pre-line wrap-break-word">{parts}</span>;
-};
-
 // ── Worksheet HTML table ─────────────────────────────────────────────────────
 
 interface WorksheetTableProps {
   structure: StructureData;
-  answers: AnswerMap;
-  setAnswer: (key: string, value: string | number[] | number) => void;
-  submitted: boolean;
-  gradeResults: GradeResultItem[];
+  renderLabel: (
+    cell: StructureRow | StructureSubRow,
+    rowIdx: number,
+    subIdx?: number,
+  ) => React.ReactNode;
   renderCellContent: (
     cell: StructureRow | StructureSubRow,
     rowIdx: number,
@@ -920,10 +912,7 @@ interface WorksheetTableProps {
 
 const WorksheetTable: React.FC<WorksheetTableProps> = ({
   structure,
-  answers,
-  setAnswer,
-  submitted,
-  gradeResults,
+  renderLabel,
   renderCellContent,
 }) => {
   const { title, worksheet_rows = [], rows } = structure;
@@ -936,55 +925,6 @@ const WorksheetTable: React.FC<WorksheetTableProps> = ({
     () => buildWorksheetRowIndexMap(rows, worksheet_rows),
     [rows, worksheet_rows],
   );
-
-  const renderValueCell = (
-    value: string,
-    rowIdx: number,
-    subIdx?: number,
-  ) => {
-    // ⚠️ #2776 — must check the cell's real `interactive_type` BEFORE the
-    // local bracket-based heuristic below. `classifyInteractive` only knows
-    // 'fill_blank' vs 'display'; it would see the 【　　　】 blanks in an
-    // inline_choice sentence and route them into InlineWorksheetContent as
-    // free-text inputs, discarding each blank's option list entirely.
-    const cell =
-      rowIdx >= 0 ? (subIdx !== undefined ? rows[rowIdx]?.sub_rows?.[subIdx] : rows[rowIdx]) : undefined;
-    if (cell?.interactive_type === 'inline_choice') {
-      // ⚠️ NOT `value` (the param) — that's the `worksheet_rows` copy of this
-      // cell, built straight from the RAW list-of-lists text and never run
-      // through `cell_to_structure_fields`'s parsing. It still carries the
-      // "第N個空格：…" caption lines and paren-style blanks that `rows[].value`
-      // (i.e. `cell.value`) has already had stripped/normalized.
-      return (
-        <InlineChoiceContent
-          text={cell.value}
-          blanks={cell.blanks ?? []}
-          rowIdx={rowIdx}
-          subIdx={subIdx}
-          answers={answers}
-          setAnswer={setAnswer}
-          submitted={submitted}
-          gradeResults={gradeResults}
-        />
-      );
-    }
-    const itype = classifyInteractive(value);
-    if (itype === 'fill_blank' && countBlanks(value) > 0) {
-      return (
-        <InlineWorksheetContent
-          text={value}
-          rowIdx={rowIdx}
-          subIdx={subIdx}
-          answers={answers}
-          setAnswer={setAnswer}
-          submitted={submitted}
-          gradeResults={gradeResults}
-        />
-      );
-    }
-    if (cell) return renderCellContent(cell, rowIdx, subIdx);
-    return <span className="text-sm leading-relaxed whitespace-pre-line wrap-break-word">{value}</span>;
-  };
 
   // UI-3 (#390px keypoints-table overflow) vs #3696/#3698 (iPad split-panel
   // squeeze) pull in opposite directions on the SAME <table>:
@@ -999,6 +939,13 @@ const WorksheetTable: React.FC<WorksheetTableProps> = ({
   // (useIsMobile(640), under Tailwind's `sm` breakpoint) so #3698's
   // tablet/desktop floor-and-scroll behaviour is untouched.
   const isNarrowPhone = useIsMobile(640);
+  // 標題欄裡有輸入框時，16% 的欄寬放不下，會壓到隔壁格
+  const firstColumnHasBlank = worksheet_rows.some(
+    (ws) => countBlanks(ws.kind === 'pair' ? ws.label : ws.section) > 0,
+  );
+  const itemColumnHasBlank = worksheet_rows.some(
+    (ws) => ws.kind !== 'pair' && ws.items.some((item) => countBlanks(item.label) > 0),
+  );
 
   return (
     <table
@@ -1018,8 +965,8 @@ const WorksheetTable: React.FC<WorksheetTableProps> = ({
         // choice content — gets the rest). Percentages echo what table-auto
         // was already settling on for this content (~13/16/71).
         <colgroup>
-          <col className="w-[16%]" />
-          <col className="w-[16%]" />
+          <col className={firstColumnHasBlank ? 'w-[28%]' : 'w-[16%]'} />
+          <col className={itemColumnHasBlank ? 'w-[28%]' : 'w-[16%]'} />
           <col />
         </colgroup>
       )}
@@ -1041,23 +988,10 @@ const WorksheetTable: React.FC<WorksheetTableProps> = ({
             return (
               <tr key={`pair-${wsIdx}`}>
                 <td className={`${cellBorder} font-medium w-16 whitespace-pre-line`}>
-                  {(row?.blank_in_label ||
-                    classifyInteractive(wsRow.label) === 'fill_blank') &&
-                  countBlanks(wsRow.label) > 0 ? (
-                    <InlineWorksheetContent
-                      text={wsRow.label}
-                      rowIdx={rowIdx}
-                      answers={answers}
-                      setAnswer={setAnswer}
-                      submitted={submitted}
-                      gradeResults={gradeResults}
-                    />
-                  ) : (
-                    wsRow.label
-                  )}
+                  {row ? renderLabel(row, rowIdx) : printedText(wsRow.label)}
                 </td>
                 <td colSpan={2} className={cellBorder}>
-                  {renderValueCell(wsRow.value, rowIdx, undefined)}
+                  {row ? renderCellContent(row, rowIdx) : printedText(wsRow.value)}
                 </td>
               </tr>
             );
@@ -1069,11 +1003,21 @@ const WorksheetTable: React.FC<WorksheetTableProps> = ({
               const globalItemIdx = chunkIdx * SECTION_CHUNK_SIZE + itemIdx;
               const rowIdx = rowIndexMap[wsIdx] ?? -1;
               const subIdx = globalItemIdx;
-              const subRow = rowIdx >= 0 ? rows[rowIdx]?.sub_rows?.[subIdx ?? 0] : undefined;
+              const row = rows[rowIdx];
+              const subRow = row?.sub_rows?.[subIdx];
               const showSection = itemIdx === 0;
+              const sectionHasBlank = countBlanks(wsRow.section) > 0;
               const sectionLabel =
                 chunkIdx === 0 ? sectionVerticalLabel(wsRow.section) : '';
-              const sectionIsVertical = isVerticalSectionLabel(sectionLabel);
+              const sectionIsVertical =
+                !sectionHasBlank && isVerticalSectionLabel(sectionLabel);
+              // 短標籤（背景／經過）不折行；整句話當標籤的不折行會把表格撐到畫面外。
+              // 手機欄寬固定只放得下三個字，不折行會壓到隔壁格（「拿坡里世大運」）。
+              const itemLabelClass = isNarrowPhone
+                ? 'whitespace-pre-line wrap-break-word'
+                : item.label.length <= 8 && countBlanks(item.label) === 0
+                  ? 'whitespace-nowrap'
+                  : 'whitespace-pre-line min-w-24';
 
               return (
                 <tr key={`sec-${wsIdx}-${chunkIdx}-${itemIdx}`}>
@@ -1094,18 +1038,18 @@ const WorksheetTable: React.FC<WorksheetTableProps> = ({
                           : undefined
                       }
                     >
-                      {sectionLabel}
+                      {chunkIdx > 0 || sectionIsVertical || !row
+                        ? printedText(sectionLabel)
+                        : renderLabel(row, rowIdx)}
                     </td>
                   )}
-                  <td className={`${cellBorder} text-center font-medium w-20 whitespace-nowrap`}>
-                    {item.label}
+                  <td className={`${cellBorder} text-center font-medium w-20 ${itemLabelClass}`}>
+                    {subRow ? renderLabel(subRow, rowIdx, subIdx) : printedText(item.label)}
                   </td>
                   <td className={cellBorder}>
-                    {renderValueCell(
-                      item.value,
-                      rowIdx,
-                      subIdx,
-                    )}
+                    {subRow
+                      ? renderCellContent(subRow, rowIdx, subIdx)
+                      : printedText(item.value)}
                   </td>
                 </tr>
               );
@@ -1311,91 +1255,28 @@ const StoryStructureTable: React.FC<Props> = ({
     setAnswers((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  // ⚠️ #2776 — key 慣例必須跟 `InlineWorksheetContent` 的寫入端一致:
-  // 那個元件**一律**用 `answerKey(rowIdx, subIdx, blankIdx)`，`blankIdx` 從 0
-  // 起算，即使這格只有一個空格。這裡以前在 `blankCount<=1` 時改用不帶 blank
-  // 後綴的 key —— 兩邊對不起來，唯一空格的欄位讀到的永遠是 `undefined`，
-  // 送出去的一律是空字串。128 課 / 400 處欄位曾經因此永遠被判空白。
-  const pushFillBlankAnswers = useCallback(
-    (
-      payload: object[],
-      rowIdx: number,
-      subIdx: number | undefined,
-      cell: StructureRow | StructureSubRow,
-    ) => {
-      const blankCount =
-        cell.blank_hints?.length ||
-        (cell.interactive_type === 'fill_blank' ? Math.max(countBlanks(cellInteractiveText(cell)), 1) : 1);
-      for (let b = 0; b < blankCount; b += 1) {
-        const key = answerKey(rowIdx, subIdx, b);
-        payload.push({
+  // ⚠️ #2776 — 答案鍵一律是 `answerKey(rowIdx, subIdx, blankIdx)`，`blankIdx` 從 0
+  // 起算，即使這格只有一個空格。畫面、計數、送出都從 `allAnswerSlots` 拿鍵，
+  // 不要在別處自己組。
+  const slots = useMemo(() => allAnswerSlots(structure?.rows ?? []), [structure]);
+
+  const buildAnswerPayload = useCallback(
+    (): object[] =>
+      slots.map(({ kind, key, rowIdx, subIdx, blankIdx }) => {
+        const value = answers[key];
+        return {
           row_index: rowIdx,
           ...(subIdx !== undefined ? { sub_row_index: subIdx } : {}),
-          blank_index: b,
-          value: typeof answers[key] === 'string' ? answers[key] : '',
-        });
-      }
-    },
-    [answers],
+          ...(blankIdx !== undefined ? { blank_index: blankIdx } : {}),
+          ...(kind === 'checkbox'
+            ? { selected_options: Array.isArray(value) ? value : [] }
+            : kind === 'choice'
+              ? { selected_option: typeof value === 'number' ? value : null }
+              : { value: typeof value === 'string' ? value : '' }),
+        };
+      }),
+    [slots, answers],
   );
-
-  const pushInlineChoiceAnswers = useCallback(
-    (
-      payload: object[],
-      rowIdx: number,
-      subIdx: number | undefined,
-      cell: StructureRow | StructureSubRow,
-    ) => {
-      const blanks = cell.blanks ?? [];
-      for (let b = 0; b < blanks.length; b += 1) {
-        const key = answerKey(rowIdx, subIdx, b);
-        const val = answers[key];
-        payload.push({
-          row_index: rowIdx,
-          ...(subIdx !== undefined ? { sub_row_index: subIdx } : {}),
-          blank_index: b,
-          selected_option: typeof val === 'number' ? val : null,
-        });
-      }
-    },
-    [answers],
-  );
-
-  const buildAnswerPayload = useCallback((): object[] => {
-    if (!structure) return [];
-    const payload: object[] = [];
-
-    const pushCell = (
-      cell: StructureRow | StructureSubRow,
-      rowIdx: number,
-      subIdx: number | undefined,
-    ) => {
-      if (cell.interactive_type === 'display') return;
-      if (cell.interactive_type === 'checkbox') {
-        const key = answerKey(rowIdx, subIdx);
-        payload.push({
-          row_index: rowIdx,
-          ...(subIdx !== undefined ? { sub_row_index: subIdx } : {}),
-          selected_options: Array.isArray(answers[key]) ? answers[key] : [],
-        });
-      } else if (cell.interactive_type === 'inline_choice') {
-        pushInlineChoiceAnswers(payload, rowIdx, subIdx, cell);
-      } else {
-        pushFillBlankAnswers(payload, rowIdx, subIdx, cell);
-      }
-    };
-
-    structure.rows.forEach((row, rowIdx) => {
-      if (row.sub_rows && row.sub_rows.length > 0) {
-        row.sub_rows.forEach((sub, subIdx) => pushCell(sub, rowIdx, subIdx));
-      } else {
-        pushCell(row, rowIdx, undefined);
-      }
-    });
-
-    return payload;
-  }, [structure, answers, pushFillBlankAnswers, pushInlineChoiceAnswers]);
-
 
   const handleSubmit = useCallback(async () => {
     if (!structure || submitting || (gradeResult !== null && !isGradeFailure(gradeResult))) return;
@@ -1429,77 +1310,47 @@ const StoryStructureTable: React.FC<Props> = ({
     }
   }, [structure, submitting, gradeResult, token, storyId, API_BASE, buildAnswerPayload]);
 
-  const countInteractiveFields = useCallback(
-    (cell: StructureRow | StructureSubRow): number => {
-      if (cell.interactive_type === 'display') return 0;
-      if (cell.interactive_type === 'checkbox') return 1;
-      if (cell.interactive_type === 'inline_choice') return cell.blanks?.length || 1;
-      const blanks = cell.blank_hints?.length || countBlanks(cellInteractiveText(cell));
-      return blanks > 0 ? blanks : 1;
-    },
-    [],
+  const totalInteractive = slots.length;
+  const totalAnswered = useMemo(
+    () => slots.filter(({ kind, key }) => isSlotAnswered(kind, answers[key])).length,
+    [slots, answers],
   );
-
-  const { totalInteractive, totalAnswered } = useMemo(() => {
-    if (!structure) return { totalInteractive: 0, totalAnswered: 0 };
-    let total = 0;
-    let answered = 0;
-
-    const tallyCell = (
-      cell: StructureRow | StructureSubRow,
-      rowIdx: number,
-      subIdx?: number,
-    ) => {
-      const fieldCount = countInteractiveFields(cell);
-      if (fieldCount === 0) return;
-
-      if (cell.interactive_type === 'checkbox') {
-        total += 1;
-        const key = answerKey(rowIdx, subIdx);
-        const val = answers[key];
-        if (Array.isArray(val) && val.length > 0) answered += 1;
-        return;
-      }
-
-      if (cell.interactive_type === 'inline_choice') {
-        const blankCount = cell.blanks?.length || 1;
-        total += blankCount;
-        for (let b = 0; b < blankCount; b += 1) {
-          const key = answerKey(rowIdx, subIdx, b);
-          if (typeof answers[key] === 'number') answered += 1;
-        }
-        return;
-      }
-
-      // ⚠️ #2776 — 這裡以前在只有 1 個空格時故意省略 blank 後綴
-      // （`blankCount > 1 ? b : undefined`），但寫入端 `InlineWorksheetContent`
-      // 從來不省略。單一空格欄位因此永遠讀不到剛填進去的值，計數器卡住不動。
-      const blankCount =
-        cell.blank_hints?.length ||
-        (cell.interactive_type === 'fill_blank' ? Math.max(countBlanks(cellInteractiveText(cell)), 1) : 1);
-      total += blankCount;
-      for (let b = 0; b < blankCount; b += 1) {
-        const key = answerKey(rowIdx, subIdx, b);
-        const val = answers[key];
-        if (typeof val === 'string' && val.trim().length > 0) answered += 1;
-      }
-    };
-
-    structure.rows.forEach((row, rowIdx) => {
-      if (row.sub_rows?.length) {
-        row.sub_rows.forEach((sub, subIdx) => tallyCell(sub, rowIdx, subIdx));
-      } else {
-        tallyCell(row, rowIdx);
-      }
-    });
-
-    return { totalInteractive: total, totalAnswered: answered };
-  }, [structure, answers, countInteractiveFields]);
 
   const allAnswered = totalAnswered >= totalInteractive && totalInteractive > 0;
   const submitted = gradeResult !== null;
   const gradeResults = gradeResult?.results ?? [];
   const score = gradeResult?.score ?? 0;
+
+  const renderText = useCallback(
+    (
+      text: string,
+      cell: StructureRow | StructureSubRow,
+      slotOffset: number,
+      rowIdx: number,
+      subIdx?: number,
+    ) => (
+      <InlineWorksheetContent
+        text={text}
+        blanks={cell.blanks}
+        slotOffset={slotOffset}
+        rowIdx={rowIdx}
+        subIdx={subIdx}
+        answers={answers}
+        setAnswer={setAnswer}
+        submitted={submitted}
+        gradeResults={gradeResults}
+      />
+    ),
+    [answers, submitted, gradeResults, setAnswer],
+  );
+
+  const renderLabel = useCallback(
+    (cell: StructureRow | StructureSubRow, rowIdx: number, subIdx?: number) =>
+      countBlanks(cell.label) > 0
+        ? renderText(cell.label, cell, 0, rowIdx, subIdx)
+        : printedText(cell.label),
+    [renderText],
+  );
 
   const renderCellContent = useCallback(
     (
@@ -1509,66 +1360,43 @@ const StoryStructureTable: React.FC<Props> = ({
     ) => {
       if (cell.interactive_type === 'display') {
         return (
-          <span className="text-base italic text-gray-800 leading-relaxed font-medium">
-            {cell.value}
+          <span className="text-base italic text-gray-800 leading-relaxed font-medium whitespace-pre-line wrap-break-word">
+            {printedText(cell.value)}
           </span>
         );
       }
+      const labelBlanks = countBlanks(cell.label);
+      const body = cellBodyText(cell);
       if (cell.interactive_type === 'checkbox') {
         const key = answerKey(rowIdx, subIdx);
         const gradeItem = submitted ? findGradeItem(gradeResults, rowIdx, subIdx) : undefined;
         return (
-          <CheckboxCell
-            options={cell.options ?? []}
-            selected={Array.isArray(answers[key]) ? (answers[key] as number[]) : []}
-            onChange={(v) => setAnswer(key, v)}
-            submitted={submitted}
-            gradeItem={gradeItem}
-            correctOptions={gradeItem?.correct_options ?? cell.correct_options}
-            selectMode={cell.select_mode}
-          />
-        );
-      }
-      if (cell.interactive_type === 'inline_choice') {
-        const blanks = cell.blanks ?? [];
-        return (
           <div className="flex flex-col gap-2">
-            {blanks.map((blank, b) => {
-              const key = answerKey(rowIdx, subIdx, b);
-              const gradeItem = submitted ? findGradeItem(gradeResults, rowIdx, subIdx, b) : undefined;
-              // 沒有 options = 這一格是填空（同一格可混合填空與選擇題，#2785）。
-              // ⚠️ 這裡以前無條件開 picker，而 picker 內部是 `options.map(...)` ——
-              // options 是 undefined 就 TypeError，整列消失。
-              if (!blank.options || blank.options.length === 0) {
-                return (
-                  <InlineBlankInput
-                    key={b}
-                    value={typeof answers[key] === 'string' ? (answers[key] as string) : ''}
-                    onChange={(v) => setAnswer(key, v)}
-                    submitted={submitted}
-                    gradeItem={gradeItem}
-                  />
-                );
-              }
-              return (
-                <InlineChoicePicker
-                  key={b}
-                  options={blank.options}
-                  selected={typeof answers[key] === 'number' ? (answers[key] as number) : undefined}
-                  onChange={(idx) => setAnswer(key, idx)}
-                  submitted={submitted}
-                  gradeItem={gradeItem}
-                />
-              );
-            })}
+            {cell.stem && renderText(cell.stem, cell, labelBlanks, rowIdx, subIdx)}
+            <CheckboxCell
+              options={cell.options ?? []}
+              selected={Array.isArray(answers[key]) ? (answers[key] as number[]) : []}
+              onChange={(v) => setAnswer(key, v)}
+              submitted={submitted}
+              gradeItem={gradeItem}
+              correctOptions={gradeItem?.correct_options ?? cell.correct_options}
+              selectMode={cell.select_mode}
+            />
+            {cell.stem_after &&
+              renderText(
+                cell.stem_after,
+                cell,
+                labelBlanks + countBlanks(cell.stem ?? ''),
+                rowIdx,
+                subIdx,
+              )}
           </div>
         );
       }
-      // fill_blank fallback (card layout, or worksheet cells the local
-      // bracket-style heuristic didn't route through InlineWorksheetContent).
-      // ⚠️ #2776 — always keyed with blank index 0, matching the unified
-      // convention `tallyCell`/`pushFillBlankAnswers` now use for every
-      // fill_blank field, single-blank or not.
+      if (labelBlanks + countBlanks(body) > 0) {
+        return renderText(body, cell, labelBlanks, rowIdx, subIdx);
+      }
+      // AI 產生的填空列：文字裡沒有【】，整格就是一個輸入框（空格序號 0）
       const key = answerKey(rowIdx, subIdx, 0);
       const gradeItem = submitted ? findGradeItem(gradeResults, rowIdx, subIdx, 0) : undefined;
       return (
@@ -1580,7 +1408,7 @@ const StoryStructureTable: React.FC<Props> = ({
         />
       );
     },
-    [answers, submitted, gradeResults, setAnswer],
+    [answers, submitted, gradeResults, setAnswer, renderText],
   );
 
   if (loading) {
@@ -1656,10 +1484,7 @@ const StoryStructureTable: React.FC<Props> = ({
         <div className="p-3 bg-white overflow-x-auto">
           <WorksheetTable
             structure={structure}
-            answers={answers}
-            setAnswer={setAnswer}
-            submitted={submitted}
-            gradeResults={gradeResults}
+            renderLabel={renderLabel}
             renderCellContent={renderCellContent}
           />
         </div>
@@ -1676,7 +1501,7 @@ const StoryStructureTable: React.FC<Props> = ({
                 <div
                   className={`${accent.borderClass} ${accent.bgClass} px-4 py-2.5 font-bold ${accent.textClass} leading-snug`}
                 >
-                  {row.label}
+                  {renderLabel(row, rowIdx)}
                 </div>
 
                 {hasSubRows ? (
@@ -1688,7 +1513,7 @@ const StoryStructureTable: React.FC<Props> = ({
                           <div
                             className={`${subAccent.borderClass} ${subAccent.bgClass} px-4 py-2 text-sm font-semibold ${subAccent.textClass} leading-snug`}
                           >
-                            {sub.label}
+                            {renderLabel(sub, rowIdx, subIdx)}
                           </div>
                           <div className="px-4 py-3">
                             {renderCellContent(sub, rowIdx, subIdx)}

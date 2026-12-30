@@ -1,15 +1,15 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 7,
-    "inline_choice_count": 0,
+    "fill_blank_count": 5,
+    "inline_choice_count": 3,
     "layout": "worksheet_table",
-    "mode": "fill_blank",
+    "mode": "mixed",
     "primary_labels": [
+      "引言",
       "1.「我很爛」",
       "2.「我只會添麻煩」",
-      "3.「都是我的錯」",
-      "小結"
+      "3.「都是我的錯」"
     ],
     "template_kind": "psr"
   },
@@ -21,9 +21,23 @@
       "value": ""
     },
     {
-      "interactive_type": "display",
+      "blanks": [
+        {
+          "options": [
+            "正面",
+            "負面"
+          ]
+        },
+        {
+          "options": [
+            "自信",
+            "懷疑"
+          ]
+        }
+      ],
+      "interactive_type": "inline_choice",
       "label": "引言",
-      "value": "日常生活中，我們腦袋中有眾多念頭，且多半是\n使我們充滿"
+      "value": "日常生活中，我們腦袋中有眾多念頭，且多半是【　　　】\n使我們充滿【　　　】"
     },
     {
       "interactive_type": "display",
@@ -45,9 +59,20 @@
           "value": "遭遇挫折容易過度【　　　】"
         },
         {
-          "interactive_type": "fill_blank",
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "消失",
+                "放大"
+              ]
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "小結",
-          "value": "越要自己不去想，念頭反而越清晰，這就是【　　　】效應。"
+          "value": "越要自己不去想，念頭反而越清晰，這就是【　　　】效應。\n如果抗拒這些念頭，它們就會【　　　】"
         }
       ],
       "value": ""
@@ -70,14 +95,20 @@
       "value": ""
     },
     {
-      "interactive_type": "fill_blank",
+      "blanks": [
+        {
+          "options": []
+        },
+        {
+          "options": [
+            "看見",
+            "相信"
+          ]
+        }
+      ],
+      "interactive_type": "inline_choice",
       "label": "結語",
-      "value": "下次又浮現負面想法時，記得把【　　　】拉回當下，只要"
-    },
-    {
-      "interactive_type": "display",
-      "label": "結語",
-      "value": "那些念頭，不必跟隨它。"
+      "value": "下次又浮現負面想法時，記得把【　　　】拉回當下，只要【　　　】那些念頭，不必跟隨它。"
     }
   ],
   "title": "從白熊到藍海豚：學習與念頭和平相處",
@@ -85,7 +116,8 @@
     {
       "kind": "pair",
       "label": "引言",
-      "value": "日常生活中，我們腦袋中有眾多念頭，且多半是\n使我們充滿"
+      "row_index": 1,
+      "value": "日常生活中，我們腦袋中有眾多念頭，且多半是【　　　】\n使我們充滿【　　　】"
     },
     {
       "items": [
@@ -103,10 +135,11 @@
         },
         {
           "label": "小結",
-          "value": "越要自己不去想，念頭反而越清晰，這就是【　　　】效應。"
+          "value": "越要自己不去想，念頭反而越清晰，這就是【　　　】效應。\n如果抗拒這些念頭，它們就會【　　　】"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "問題描述"
     },
     {
@@ -121,17 +154,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "解決方法"
     },
     {
       "kind": "pair",
       "label": "結語",
-      "value": "下次又浮現負面想法時，記得把【　　　】拉回當下，只要"
-    },
-    {
-      "kind": "pair",
-      "label": "結語",
-      "value": "那些念頭，不必跟隨它。"
+      "row_index": 4,
+      "value": "下次又浮現負面想法時，記得把【　　　】拉回當下，只要【　　　】那些念頭，不必跟隨它。"
     }
   ]
 }

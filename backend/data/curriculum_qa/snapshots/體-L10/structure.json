@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 3,
+    "checkbox_count": 0,
     "fill_blank_count": 1,
-    "inline_choice_count": 0,
+    "inline_choice_count": 3,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -47,13 +47,20 @@
           "value": "3-5"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "情節摘要",
-          "options": [
-            "一意孤行",
-            "接受建議"
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "一意孤行",
+                "接受建議"
+              ]
+            }
           ],
-          "value": "①一意孤行 ②接受建議"
+          "interactive_type": "inline_choice",
+          "label": "情節摘要",
+          "value": "1.阿澤採用直球對決，結果接連投出三顆壞球。\n2.捕手【　　　】喊了暫停，指出了阿澤的心結，希望他可以重新相信隊友。\n3.阿澤選擇【　　　】，成功結束這局。"
         }
       ],
       "value": ""
@@ -68,19 +75,38 @@
           "value": "6-8"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "情節摘要",
-          "options": [
-            "孤軍奮戰",
-            "自責失誤",
-            "害怕",
-            "在乎",
-            "成功",
-            "失敗",
-            "拿下一分",
-            "丟了一分"
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "孤軍奮戰",
+                "自責失誤"
+              ]
+            },
+            {
+              "options": [
+                "害怕",
+                "在乎"
+              ]
+            },
+            {
+              "options": [
+                "成功",
+                "失敗"
+              ]
+            },
+            {
+              "options": [
+                "拿下一分",
+                "丟了一分"
+              ]
+            }
           ],
-          "value": "教練告訴阿澤不必 ①孤軍奮戰 ②自責失誤\n原來小宇也很 ①害怕 ②在乎\n小宇上壘 ①成功 ②失敗\n讓隊上 ①拿下一分 ②丟了一分"
+          "interactive_type": "inline_choice",
+          "label": "情節摘要",
+          "value": "1.【　　　】告訴阿澤不必\n【　　　】\n2.小宇向阿澤道歉，阿澤才知道原來小宇也很\n【　　　】\n3.小宇在下一局時，雖然上壘【　　　】，但也讓隊上【　　　】。"
         }
       ],
       "value": ""
@@ -95,13 +121,20 @@
           "value": "9-10"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "情節摘要",
-          "options": [
-            "接受",
-            "拒絕"
+          "blanks": [
+            {
+              "options": []
+            },
+            {
+              "options": [
+                "接受",
+                "拒絕"
+              ]
+            }
           ],
-          "value": "①接受 ②拒絕"
+          "interactive_type": "inline_choice",
+          "label": "情節摘要",
+          "value": "1.小宇成功接起【　　　】，讓對方打者出局。\n2.阿澤重新相信身後的隊友，【　　　】捕手的配球。"
         }
       ],
       "value": ""
@@ -121,6 +154,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "起因"
     },
     {
@@ -131,10 +165,11 @@
         },
         {
           "label": "情節摘要",
-          "value": "①一意孤行 ②接受建議"
+          "value": "1.阿澤採用直球對決，結果接連投出三顆壞球。\n2.捕手【　　　】喊了暫停，指出了阿澤的心結，希望他可以重新相信隊友。\n3.阿澤選擇【　　　】，成功結束這局。"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "發展"
     },
     {
@@ -145,10 +180,11 @@
         },
         {
           "label": "情節摘要",
-          "value": "教練告訴阿澤不必 ①孤軍奮戰 ②自責失誤\n原來小宇也很 ①害怕 ②在乎\n小宇上壘 ①成功 ②失敗\n讓隊上 ①拿下一分 ②丟了一分"
+          "value": "1.【　　　】告訴阿澤不必\n【　　　】\n2.小宇向阿澤道歉，阿澤才知道原來小宇也很\n【　　　】\n3.小宇在下一局時，雖然上壘【　　　】，但也讓隊上【　　　】。"
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "轉折"
     },
     {
@@ -159,10 +195,11 @@
         },
         {
           "label": "情節摘要",
-          "value": "①接受 ②拒絕"
+          "value": "1.小宇成功接起【　　　】，讓對方打者出局。\n2.阿澤重新相信身後的隊友，【　　　】捕手的配球。"
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "結果"
     }
   ]

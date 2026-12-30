@@ -96,11 +96,13 @@
     {
       "kind": "pair",
       "label": "成就",
+      "row_index": 1,
       "value": "林韡勳在世界柑橘類【　　　】大賽，獲得【　　　】的成績。"
     },
     {
       "kind": "pair",
       "label": "起因",
+      "row_index": 2,
       "value": "1.因為原來的工作無法繼續，鄉間工作機會又少，他想起阿嬤做的【　　　】。\n2.他發現農場裡外觀不佳的水果往往被【　　　】，他覺得很可惜，加深要做果醬的念頭。"
     },
     {
@@ -123,11 +125,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "困境"
     },
     {
       "kind": "pair",
       "label": "轉機",
+      "row_index": 4,
       "value": "英國客人鼓勵他去參加英國的比賽，他便【　　　】旅費，連年參賽，終於在【　　　】獲得桂冠。"
     },
     {
@@ -146,11 +150,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "成功關鍵"
     },
     {
       "kind": "pair",
       "label": "期許",
+      "row_index": 6,
       "value": "把臺灣水果製成的果醬行銷到【　　　】。"
     }
   ]

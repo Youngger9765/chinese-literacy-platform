@@ -29,6 +29,7 @@
 """
 from __future__ import annotations
 
+import re
 import pathlib
 
 import pytest
@@ -65,6 +66,9 @@ def _authored_sublabels(kp: dict) -> list[str]:
             if name is not None and str(name).strip():
                 names.append(str(name).strip())
     return names
+
+
+_GAP_RE = re.compile(r"【[^】]*】")
 
 
 def _rendered_sublabels(table: list[list]) -> list[str]:
@@ -120,8 +124,14 @@ def test_every_authored_sublabel_survives_the_bridge() -> None:
         total_authored += len(authored)
         rendered = _rendered_sublabels(keypoints_to_structure_table(kp) or [])
         for name in authored:
-            # 巢狀子項的名字會帶序號後綴（`結果` → `結果-1`），那也算畫出來了
-            if not any(c == name or c.startswith(f"{name}-") for c in rendered):
+            # 巢狀子項的名字會帶序號後綴（`結果` → `結果-1`），那也算畫出來了；
+            # 名字後面也可能換行接隊名之類的副標（L0138）。
+            # 名字裡的空格到了批改那一份會帶答案（`(【　】一)` → `(【段】一)`），比對時挖空。
+            name = _GAP_RE.sub("【】", name)
+            if not any(
+                c == name or c.startswith((f"{name}-", f"{name}\n"))
+                for c in (_GAP_RE.sub("【】", r) for r in rendered)
+            ):
                 missing.append((uid, name))
 
     assert total_authored >= EXPECTED_FLOOR, (

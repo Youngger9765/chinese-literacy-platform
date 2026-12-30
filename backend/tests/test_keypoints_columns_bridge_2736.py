@@ -5,6 +5,9 @@ display 列 —— 學生看到一張空表格且不能作答。逐字門、模�
 全部是綠的，只有 keypoints manifest 的 ratchet 因為 interaction_profile 掉成
 display_only 才叫出來。這裡把那個形狀鎖住。
 """
+import json
+
+from app.routes.stories import _format_yaml_structure_table, _sanitize_structure_for_client
 from app.services.keypoints_to_structure import keypoints_to_structure_table
 
 
@@ -45,9 +48,15 @@ def test_bare_blanks_belongs_to_the_last_column():
                                 "blanks": [{"answer": "江乙"}]}]},
     })
     row = _rows(table)[0]
-    # 第一欄刻意不填答案：它在原始形式裡是區段標題，而消毒只處理 value —— 填了
-    # 學生就直接看到「【起因】/案由」。preview 實測踩過，答案留在 yml 供教師端用。
-    assert row[0] == "【　】/案由", "第一欄不可以填答案，那會讓學生看到答案"
+    # 第一欄也要帶答案，否則這一格沒有標準答案、也不能作答（#4205）。
+    # 以前刻意不填，是因為消毒只處理 value、區段標題會把「【起因】/案由」原樣送出去；
+    # 現在消毒涵蓋標題，所以真正要守的是「學生收到的那一份看不到答案」。
+    assert row[0] == "【起因】/案由"
+    served = json.dumps(
+        _sanitize_structure_for_client(_format_yaml_structure_table(table)), ensure_ascii=False
+    )
+    assert "起因" not in served and "江乙" not in served, "答案送到學生端了"
+    assert "/案由" in served, "正向對照：標題本身還在"
     assert row[-1] == "【江乙】媽媽的布被偷了。", "裸 `blanks` 沒接到 → 主要內容欄的答案掉了"
 
 

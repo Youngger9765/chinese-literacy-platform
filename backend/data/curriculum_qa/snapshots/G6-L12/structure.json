@@ -61,36 +61,43 @@
     {
       "kind": "pair",
       "label": "時間",
+      "row_index": 1,
       "value": "【　　　】。"
     },
     {
       "kind": "pair",
       "label": "地點",
+      "row_index": 2,
       "value": "【　　　】。"
     },
     {
       "kind": "pair",
       "label": "事件",
+      "row_index": 3,
       "value": "巨大鯨魚【　　　】。"
     },
     {
       "kind": "pair",
       "label": "死者",
+      "row_index": 4,
       "value": "未滿兩歲，還在生長期的幼年藍鯨。"
     },
     {
       "kind": "pair",
       "label": "死因",
+      "row_index": 5,
       "value": "頭部被廢棄漁具的繩索長期纏繞，嘴巴無法張開進食，最終【　　　】。"
     },
     {
       "kind": "pair",
       "label": "後續行動",
+      "row_index": 6,
       "value": "1.海洋保育署、成功大學與海洋生物博物館進行藍鯨的【　　　】與研究典藏。\n2.屏東海生館以巨鯨之路為名，完整展示【　　　】，重現小藍鯨優雅下潛的姿態。\n3.展廳也展示造成小藍鯨死亡的【　　　】，提醒大家漁具纏繞對海洋生物的威脅。"
     },
     {
       "kind": "pair",
       "label": "省思",
+      "row_index": 7,
       "value": "小藍鯨之死提醒人們反省並採取行動，為【　　　】盡一份心力。"
     }
   ]

@@ -5,8 +5,9 @@ from __future__ import annotations
 import re
 
 _BLANK_RE = re.compile(r"【([^】]*)】")
-_PAREN_BLANK_RE = re.compile(r"[（(]\s*([^）)]*?)\s*[）)]")
+_EMPTY_PAREN_RE = re.compile(r"[（(][\s　]*[）)]")
 _CIRCLED_NUM_RE = re.compile(r"[①②③④⑤⑥⑦⑧⑨⑩]")
+_MARKED_OPTION_RE = re.compile(r"[□☑][\s　]*[①②③④⑤⑥⑦⑧⑨⑩]")
 
 # 一句話裡兩個以上空格、各自配一組選項時，`keypoints_to_structure.py` 的
 # `_sentence_with_inline_choices` 會在句子後面接上這種標籤行——
@@ -25,13 +26,6 @@ _MULTI_SELECT_WORDS = ("多選", "複選")
 _INSTRUCTION_WORDS = ("單選", "多選", "複選", "勾選", "打勾")
 
 
-def _count_real_blanks(text: str) -> int:
-    return sum(
-        1 for m in _BLANK_RE.finditer(text)
-        if not any(w in m.group(1) for w in _INSTRUCTION_WORDS)
-    )
-
-
 def fill_blanks_in_text(text: str, blanks: list[dict]) -> str:
     """Replace ``__`` placeholders with ``【 answer 】`` using a blanks list."""
     out = text or ""
@@ -45,8 +39,14 @@ def fill_blanks_in_text(text: str, blanks: list[dict]) -> str:
 
 
 def parse_checkbox_options(text: str) -> dict | None:
-    """Parse □-marked numbered options (□ = distractor)."""
-    if "□" not in text or not _CIRCLED_NUM_RE.search(text):
+    """Parse □-marked numbered options (□ = distractor).
+
+    全部選項都對的複選題沒有任何 □ 可標，橋接器改用 ☑ 標正解 —— 只認 □ 的話
+    整題會退成純文字，學生看到選項卻不能勾。
+    """
+    if not _MARKED_OPTION_RE.search(text) and not (
+        "□" in text and _CIRCLED_NUM_RE.search(text)
+    ):
         return None
 
     markers = list(_CIRCLED_NUM_RE.finditer(text))
@@ -181,18 +181,7 @@ def _ordinal_to_int(token: str) -> int:
     return _CN_DIGITS.get(token, 0)
 
 
-_CHOICE_ONLY_LINE_RE = re.compile(r"^[\s□]*[①②③④⑤⑥⑦⑧⑨⑩]")
-
-
-def strip_choice_notation_lines(text: str) -> str:
-    """把「□①… ②…」那一整行拿掉，只留句子。
-
-    橋接器（`keypoints_to_structure._render_choice_cell`）會把 options 渲染成
-    legacy 記法接在句子後面自成一行。句子本身有空格時，那一行必須從畫面上拿掉 ——
-    不然學生會看到選項兩次：一次是純文字、一次是可點的（#2750）。
-    """
-    kept = [ln for ln in (text or "").splitlines() if not _CHOICE_ONLY_LINE_RE.match(ln)]
-    return "\n".join(kept).strip()
+_CHOICE_ONLY_LINE_RE = re.compile(r"^[\s　□☑■]*[①②③④⑤⑥⑦⑧⑨⑩]")
 
 
 def strip_inline_slot_lines(text: str) -> str:
@@ -231,157 +220,162 @@ def extract_blank_answers(text: str) -> list[str]:
     return [m.group(1).strip() for m in _BLANK_RE.finditer(text)]
 
 
-_LIST_ORDINAL_RE = re.compile(r"^\d{1,2}$")
-
-
 def normalize_paren_blanks_to_brackets(text: str) -> str:
-    """Convert （ answer ） / ( answer ) placeholders to 【 answer 】.
+    """空的圓括號 （　） → 【　】。**括號裡有字的一律不動。**
 
-    ⚠️ `(1)` / `(2)` section numbering must NOT be swept up here. The teaching
-    material uses the same paren style for both "this is a list item" and
-    "this is a blank" — a bare 1-2 digit number in parens is always the
-    former (a real fill-blank answer is never just "1"). Left unguarded,
-    every numbered sub-question ("(1)棉花肺實驗的問題", "(2)煙油食材實驗的問題")
-    turned into a phantom pre-filled blank the student never asked for
-    (#2776, 25 課 / 93 處 — found while chasing a different bug, fixed here
-    because it blocked correctly detecting L0102's inline-choice sentence).
+    以前 `（文字）` 也會被當成「已填答案的空格」。那是第一版抽取器的記法；
+    現行 175 課的重點表裡，659 個有字的圓括號全部是老師印的說明 ——
+    （第一段）、（備戰東京奧運）、(1)、(單選)，沒有一個是空格。
+    照轉的結果是畫面上畫不出來、計數器卻算進去：學生把看得到的都填完，
+    提交鈕仍然是灰的（2026-12 全站掃描，56 課）。
     """
-    def _convert(m: re.Match) -> str:
-        inner = m.group(1).strip()
-        if _LIST_ORDINAL_RE.match(inner):
-            return m.group(0)
-        return f"【 {inner} 】"
-
-    return _PAREN_BLANK_RE.sub(_convert, text or "")
+    return _EMPTY_PAREN_RE.sub("【　　　】", text or "")
 
 
-def _has_fill_blank_markers(text: str) -> bool:
-    return bool(_BLANK_RE.search(text) or _PAREN_BLANK_RE.search(text))
+def _is_instruction(inner: str) -> bool:
+    return any(w in inner for w in _INSTRUCTION_WORDS)
+
+
+def _slots(text: str) -> list[dict]:
+    """這段文字裡每一個真空格，由左到右。選擇題空格帶 `options`，填空帶 `answer`。"""
+    out: list[dict] = []
+    for m in _BLANK_RE.finditer(text):
+        if _is_instruction(m.group(1)):
+            continue
+        group = parse_bracket_inline_choices(m.group(0))
+        out.append(group[0] if group else {"answer": m.group(1).strip()})
+    return out
+
+
+def _split_own_choice(text: str) -> tuple[str, str, dict | None]:
+    """把「自成一行的勾選題」跟前後的句子拆開 → (選項上面的, 選項下面的, 選項)。"""
+    masked = _BLANK_RE.sub(lambda m: "〇" * len(m.group(0)), text)
+    if not (_MARKED_OPTION_RE.search(masked) or ("□" in masked and _CIRCLED_NUM_RE.search(masked))):
+        return text, "", None
+    lines, masked_lines = text.split("\n"), masked.split("\n")
+    block: list[int] = []
+    picked: list[int] = []
+    for i, line in enumerate([*masked_lines, ""]):
+        if _CHOICE_ONLY_LINE_RE.match(line):
+            block.append(i)
+            continue
+        if any("□" in masked_lines[j] or "☑" in masked_lines[j] for j in block):
+            picked += block
+        block = []
+    if picked:
+        options = parse_checkbox_options("\n".join(lines[i] for i in picked))
+        last = max(picked)
+        stem = "\n".join(ln for i, ln in enumerate(lines[:last]) if i not in picked)
+        after = "\n".join(lines[last + 1:])
+    else:
+        # 選項接在題幹後面、沒有換行
+        first = _CIRCLED_NUM_RE.search(masked)
+        start = first.start()
+        while start and masked[start - 1] in "□☑ 　":
+            start -= 1
+        options, stem, after = parse_checkbox_options(text[start:]), text[:start], ""
+    return (stem.strip(), after.strip(), options) if options else (text, "", None)
+
+
+def _drop_repeated_choice_lines(text: str, inline_options: set[str]) -> str:
+    """句子裡已經可以點的選項，句尾又印一次「①甲 ②乙」→ 拿掉那一行（#2786）。"""
+    if not inline_options:
+        return text
+
+    def repeated(line: str) -> bool:
+        if not _CHOICE_ONLY_LINE_RE.match(line):
+            return False
+        parts = [p.strip(" \u3000□☑■") for p in _CIRCLED_NUM_RE.split(line)]
+        return {p for p in parts if p} <= inline_options
+
+    return "\n".join(ln for ln in text.split("\n") if not repeated(ln)).strip()
+
+
+def _fill_caption_slots(value: str) -> tuple[str, list[dict]] | None:
+    """「第N個空格：□①甲 ②乙」這種標籤行 → 放回句子裡第 N 個空格。
+
+    標題寫的是「第 N 個空格」——那個 N 才是它對應的空格，不是它出現的順序
+    （#2785：句子是「填空、選擇、選擇」，標籤是第二、第三）。對不上就回 None，
+    不猜配對。
+    """
+    groups = parse_inline_choice_groups(value)
+    if not groups:
+        return None
+    sentence = strip_inline_slot_lines(value)
+    slots = _slots(sentence)
+    for order, g in enumerate(groups, 1):
+        slot = g.get("slot") or order
+        if not 1 <= slot <= len(slots):
+            return None
+        slots[slot - 1] = {
+            "options": g["options"],
+            "correct_option": g["correct_options"][0] if g["correct_options"] else 0,
+        }
+    return sentence, slots
 
 
 def cell_to_structure_fields(label: str, value: str) -> dict:
-    """Build a grading-friendly structure row from raw label + value strings."""
+    """Build a grading-friendly structure row from raw label + value strings.
+
+    一格裡的每一個空格都有一個位置（列名的在前、內容的在後，由左到右），
+    畫面照這個順序畫、計數照這個順序數、批改照這個順序對 —— 三邊共用同一份，
+    才不會出現「看得到卻填不了」或「填完了卻說沒填完」。
+
+        fill_blank     只有填空；答案在 `blank_hints`
+        inline_choice  句子裡有選擇題空格（可以混填空）；每格在 `blanks`
+        checkbox       自成一行的勾選題在 `options`；題幹在 `stem`，選項下面還有句子時在 `stem_after`；
+                       題幹或列名裡若還有空格，一樣在 `blanks`
+    """
     label_s = normalize_paren_blanks_to_brackets(label.strip())
     value_s = normalize_paren_blanks_to_brackets(value.strip())
 
-    # ⚠️ Must run BEFORE the generic checkbox scan below — that scan is
-    # global-per-text and would swallow both blanks' option groups into one
-    # flat list (see `parse_inline_choice_groups` docstring). Only `value_s`
-    # is checked: the sentence carrying the blanks is always the cell value,
-    # never the (short) label.
-    # 選項寫在括號內的寫法（#2786）：每一組括號本身就是一個空格，數量天然對得上。
-    bracket_groups = parse_bracket_inline_choices(value_s)
-    if bracket_groups:
-        return {
-            "label": label_s,
-            # 兩層都要拿掉：括號內的選項，以及橋接器另外接在句尾的
-            # legacy `①A ②B` 行 —— 只拿掉一層，學生會看到選項兩次
-            # （G7-L12 的 snapshot 就是這樣露餡的）。
-            "value": strip_choice_notation_lines(strip_bracket_choices(value_s)),
-            "interactive_type": "inline_choice",
-            "blanks": bracket_groups,
-        }
+    captioned = _fill_caption_slots(value_s)
+    own: dict | None = None
+    after = ""
+    if captioned:
+        sentence, value_slots = captioned
+    else:
+        sentence, after, own = _split_own_choice(value_s)
+        value_slots = _slots(sentence) + _slots(after)
 
-    inline_groups = parse_inline_choice_groups(value_s)
-    if inline_groups:
-        sentence = strip_inline_slot_lines(value_s)
-        total = _count_real_blanks(sentence)
-        # 每個空格一個位置。有 caption 指名的填選項，其餘留空 —— 那些是填空格。
-        # ⚠️ 以前這裡要求「選項組數 == 空格數」，對不上就整格退回 checkbox，
-        # 於是「一個填空 + 兩個選擇」的格子（L0102）兩組長得一樣的「吸/吃」
-        # 被攤平成一堆勾選框，學生分不出哪組對應哪個空格（#2785）。
-        if total >= len(inline_groups) >= 1:
-            blanks: list[dict] = [{} for _ in range(total)]
-            placed = True
-            for order, g in enumerate(inline_groups, 1):
-                slot = g.get("slot") or order          # 認不得序號就退回出現順序
-                if not 1 <= slot <= total:
-                    placed = False
-                    break
-                blanks[slot - 1] = {
-                    "options": g["options"],
-                    "correct_option": g["correct_options"][0] if g["correct_options"] else 0,
-                }
-            if placed:
-                return {
-                    "label": label_s,
-                    "value": sentence,
-                    "interactive_type": "inline_choice",
-                    "blanks": blanks,
-                }
-        # Blank count doesn't line up with group count — our shape
-        # assumption doesn't hold for this cell. Fall through to the
-        # generic paths rather than guess a wrong pairing.
+    inline_options = {o for s in value_slots for o in s.get("options") or []}
+    sentence = _drop_repeated_choice_lines(sentence, inline_options)
+    after = _drop_repeated_choice_lines(after, inline_options)
+    if own:
+        correct = own["correct_options"]
+        if set(own["options"]) <= inline_options:
+            # 同一組選項寫了兩次（句子裡一次、句尾一次），學生只需要看到一次
+            own = None
+        elif len(value_slots) == 1 and len(correct) == 1 and "options" not in value_slots[0] \
+                and value_slots[0]["answer"] in ("", own["options"][correct[0]]):
+            # 句子留了一個空格、後面給一組選項 → 選一個填進那個空格（#2750）
+            value_slots = [{"options": own["options"], "correct_option": correct[0]}]
+            own = None
 
-    # 句子裡有**一個**真空格、又給了一組選項 → 學生要「選一個填進空格」，
-    # 那是 inline_choice，不是句子外面的勾選框。
-    #
-    # `parse_inline_choice_groups` 上面那段只認 `第N個空格：…` 且要求 >= 2 組，
-    # 它的註解說「只有一個空格的情況 parse_checkbox_options 已經處理得對」——
-    # 對「句子沒有空格」的列成立（那種本來就是勾選框），對「句子有一個空格」的列不成立：
-    # 選項會被當成句子的一部分印成純文字，可點元素 0 個，學生選不到（#2750，21 課 / 35 處）。
-    single = parse_checkbox_options(value_s)
-    if single:
-        sentence = strip_choice_notation_lines(value_s)
-        if _count_real_blanks(sentence) == 1:
-            correct = single.get("correct_options") or []
-            return {
-                "label": label_s,
-                "value": sentence,
-                "interactive_type": "inline_choice",
-                "blanks": [{
-                    "options": single["options"],
-                    "correct_option": correct[0] if correct else 0,
-                }],
-            }
-
-    for source in (value_s, label_s):
-        checkbox = parse_checkbox_options(source)
-        if checkbox:
-            row: dict = {
-                "label": label_s,
-                "value": value_s,
-                "interactive_type": "checkbox",
-                "options": checkbox["options"],
-                "correct_options": checkbox["correct_options"],
-            }
-            select_mode = detect_select_mode(source)
-            if select_mode:
-                row["select_mode"] = select_mode
-            return row
-
-    value_fb = _has_fill_blank_markers(value_s)
-    label_fb = _has_fill_blank_markers(label_s)
-
-    if value_fb:
-        answers = extract_blank_answers(value_s)
-        row: dict = {
-            "label": label_s,
-            "value": value_s,
-            "interactive_type": "fill_blank",
-        }
-        if answers:
-            row["hint"] = answers[0]
-        if len(answers) > 1:
-            row["blank_hints"] = answers
+    slots = _slots(label_s) + value_slots
+    row: dict = {"label": strip_bracket_choices(label_s)}
+    if own:
+        row.update(value=value_s, interactive_type="checkbox",
+                   options=own["options"], correct_options=own["correct_options"])
+        select_mode = detect_select_mode(value_s) or detect_select_mode(label_s)
+        if select_mode:
+            row["select_mode"] = select_mode
+        if sentence:
+            row["stem"] = strip_bracket_choices(sentence)
+        if after:
+            row["stem_after"] = strip_bracket_choices(after)
+        if slots:
+            row["blanks"] = slots
         return row
 
-    if label_fb:
-        answers = extract_blank_answers(label_s)
-        row = {
-            "label": label_s,
-            "value": value_s,
-            "interactive_type": "fill_blank",
-            "blank_in_label": True,
-        }
-        if answers:
-            row["hint"] = answers[0]
-        if len(answers) > 1:
-            row["blank_hints"] = answers
-        return row
-
-    return {
-        "label": label_s,
-        "value": value_s,
-        "interactive_type": "display",
-    }
+    row["value"] = strip_bracket_choices("\n".join(t for t in (sentence, after) if t))
+    if any("options" in s for s in slots):
+        row.update(interactive_type="inline_choice", blanks=slots)
+    elif slots:
+        answers = [s["answer"] for s in slots]
+        row.update(interactive_type="fill_blank", hint=answers[0], blank_hints=answers)
+        if not value_slots:
+            row["blank_in_label"] = True
+    else:
+        row["interactive_type"] = "display"
+    return row

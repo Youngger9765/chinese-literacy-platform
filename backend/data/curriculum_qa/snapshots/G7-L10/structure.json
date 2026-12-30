@@ -80,6 +80,7 @@
     {
       "kind": "pair",
       "label": "什麼是誘餌式標題",
+      "row_index": 1,
       "value": "為吸引閱聽大眾點擊收看，新聞標題經常變得【　　　】、【　　　】，卻沒有完整、準確呈現文章內容，這就是【　　　】。"
     },
     {
@@ -98,6 +99,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "誘餌式標題的目的"
     },
     {
@@ -116,11 +118,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "面對方法"
     },
     {
       "kind": "pair",
       "label": "結論",
+      "row_index": 4,
       "value": "上網時要隨時提醒自己：不上【　　　】的鉤，不再讓劣質新聞騙取你的【　　　】。"
     }
   ]

@@ -32,7 +32,7 @@
         {
           "interactive_type": "fill_blank",
           "label": "1",
-          "value": "蜘蛛會因天氣變化【　　　】調整【　　　】的大小。"
+          "value": "蜘蛛會因天氣變化（濕度）調整【　　　】的大小。"
         },
         {
           "interactive_type": "fill_blank",
@@ -73,6 +73,7 @@
     {
       "kind": "pair",
       "label": "主旨",
+      "row_index": 1,
       "value": "第四段：大自然裡到處都是線索，告訴人們接下來的天氣變化。"
     },
     {
@@ -103,11 +104,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "例子"
     },
     {
       "kind": "pair",
       "label": "總結",
+      "row_index": 3,
       "value": "大自然會偷偷告訴你天氣的答案。"
     }
   ]

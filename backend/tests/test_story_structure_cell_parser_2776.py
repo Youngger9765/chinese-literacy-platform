@@ -106,9 +106,14 @@ class TestNumberedListMarkersAreNotBlanks:
         out = normalize_paren_blanks_to_brackets("(1)棉花肺實驗的問題")
         assert out == "(1)棉花肺實驗的問題"
 
-    def test_real_blank_with_prose_answer_still_converts(self):
+    def test_words_in_round_brackets_are_printed_text(self):
+        """原本斷言 `（無害）` 會變空格 —— 全庫沒有這種空格，倒是有 659 個說明（#4205）。"""
         out = normalize_paren_blanks_to_brackets("電子煙對人體（無害）。")
-        assert out == "電子煙對人體【 無害 】。"
+        assert out == "電子煙對人體（無害）。"
+
+    def test_an_empty_round_bracket_is_still_a_blank(self):
+        out = normalize_paren_blanks_to_brackets("電子煙對人體（　）。")
+        assert out == "電子煙對人體【　　　】。"
 
     def test_l0102_no_longer_gets_phantom_blanks(self):
         row = cell_to_structure_fields(

@@ -732,12 +732,20 @@ modules:
   - backend/tests/test_keypoints_to_structure.py
   - backend/tests/test_keypoints_subitem_label_2736.py
   - backend/tests/test_keypoints_prompt_stem_2736.py
+  - backend/tests/test_keypoints_columns_bridge_2736.py
+  - backend/tests/test_story_structure_cell_parser.py
+  - backend/tests/test_story_structure_cell_parser_2776.py
+  - backend/tests/test_structure_answer_key_not_served_2736.py
+  - backend/tests/test_keypoints_every_lesson_completable_4205.py
   related_issues:
   - 2205
   - 2261
   - 2273
   - 2736
-  last_reviewed: 2026-06-19
+  - 4205
+  - 4206
+  - 4207
+  last_reviewed: 2026-12-29
   owner: young
   intent: specs/modules/story-structure/INTENT.md
 - spec_id: learning.stuck_detection

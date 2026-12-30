@@ -1,15 +1,15 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 7,
+    "fill_blank_count": 6,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
     "mode": "fill_blank",
     "primary_labels": [
-      "種子庫是什麼【　　　】",
-      "目的【　　　】",
+      "種子庫是什麼（第1～2段）",
       "【　　　】",
-      "安全設計【　　　】"
+      "安全設計（第5段）",
+      "【　　　】"
     ],
     "template_kind": "theme_facts"
   },
@@ -22,7 +22,7 @@
     },
     {
       "interactive_type": "fill_blank",
-      "label": "種子庫是什麼【　　　】",
+      "label": "種子庫是什麼（第1～2段）",
       "value": "斯瓦爾巴全球種子庫是挪威政府出資興建的【　　　】，用來保存【　　　】。"
     },
     {
@@ -30,18 +30,19 @@
       "label": "種子銀行的建置",
       "sub_rows": [
         {
-          "interactive_type": "fill_blank",
-          "label": "目的【　　　】",
-          "value": "如聚光燈－【　　　】所寫。"
+          "interactive_type": "display",
+          "label": "目的（第3段）",
+          "value": "如聚光燈－（第三段）所寫。"
         },
         {
+          "blank_in_label": true,
           "interactive_type": "fill_blank",
           "label": "【　　　】",
-          "value": "如聚光燈－【　　　】所寫。"
+          "value": "如聚光燈－（第四段）所寫。"
         },
         {
           "interactive_type": "fill_blank",
-          "label": "安全設計【　　　】",
+          "label": "安全設計（第5段）",
           "value": "種子庫設計具備高度的安全性，可以防範【　　　】帶來的威脅。"
         }
       ],
@@ -66,7 +67,7 @@
     },
     {
       "interactive_type": "fill_blank",
-      "label": "作者提醒【　　　】",
+      "label": "作者提醒（第8段）",
       "value": "科學家未雨綢繆建設種子庫，我們應該保護【　　　】，希望永遠不會用到種子庫。"
     }
   ],
@@ -75,6 +76,7 @@
     {
       "kind": "pair",
       "label": "種子庫是什麼（第1～2段）",
+      "row_index": 1,
       "value": "斯瓦爾巴全球種子庫是挪威政府出資興建的【　　　】，用來保存【　　　】。"
     },
     {
@@ -93,6 +95,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "種子銀行的建置"
     },
     {
@@ -107,11 +110,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "參與種子銀行的例子"
     },
     {
       "kind": "pair",
       "label": "作者提醒（第8段）",
+      "row_index": 4,
       "value": "科學家未雨綢繆建設種子庫，我們應該保護【　　　】，希望永遠不會用到種子庫。"
     }
   ]

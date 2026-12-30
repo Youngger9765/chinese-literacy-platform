@@ -1,7 +1,7 @@
 {
   "interaction_profile": {
     "checkbox_count": 0,
-    "fill_blank_count": 9,
+    "fill_blank_count": 10,
     "inline_choice_count": 0,
     "layout": "worksheet_table",
     "mode": "fill_blank",
@@ -11,7 +11,7 @@
       "滾來滾去的草球",
       "會飛的小種子"
     ],
-    "template_kind": "generic"
+    "template_kind": "theme_facts"
   },
   "layout": "worksheet_table",
   "rows": [
@@ -19,6 +19,11 @@
       "interactive_type": "display",
       "label": "文章重點表",
       "value": ""
+    },
+    {
+      "interactive_type": "display",
+      "label": "大主題",
+      "value": "以植物為師的科學"
     },
     {
       "interactive_type": "display",
@@ -85,10 +90,21 @@
         }
       ],
       "value": ""
+    },
+    {
+      "interactive_type": "fill_blank",
+      "label": "總結",
+      "value": "植物有許多聰明的生存技巧，為人類帶來【　　　】。"
     }
   ],
   "title": "文章重點表",
   "worksheet_rows": [
+    {
+      "kind": "pair",
+      "label": "大主題",
+      "row_index": 1,
+      "value": "以植物為師的科學"
+    },
     {
       "items": [
         {
@@ -105,6 +121,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "植物的特性"
     },
     {
@@ -123,6 +140,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "科學家的設計"
     },
     {
@@ -141,7 +159,14 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "功能"
+    },
+    {
+      "kind": "pair",
+      "label": "總結",
+      "row_index": 5,
+      "value": "植物有許多聰明的生存技巧，為人類帶來【　　　】。"
     }
   ]
 }

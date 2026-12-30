@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 1,
+    "checkbox_count": 2,
     "fill_blank_count": 4,
-    "inline_choice_count": 1,
+    "inline_choice_count": 0,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -37,6 +37,7 @@
             "講電話",
             "滑手機"
           ],
+          "stem": "1. 作者發現車廂上最常見的畫面是",
           "value": "1. 作者發現車廂上最常見的畫面是\n①閱讀 ②講電話 ③滑手機"
         },
         {
@@ -50,18 +51,16 @@
           "value": "3.觀察遊戲變成了在各種場所裡，尋找【　　　】。"
         },
         {
-          "blanks": [
-            {
-              "options": [
-                "正向",
-                "用功",
-                "愉悅"
-              ]
-            }
-          ],
-          "interactive_type": "inline_choice",
+          "interactive_type": "checkbox",
           "label": "結果",
-          "value": "發現讀書的畫面給人【　　　】的感覺。"
+          "options": [
+            "正向",
+            "用功",
+            "愉悅"
+          ],
+          "select_mode": "multi",
+          "stem": "發現讀書的畫面給人＿＿＿的感覺。(請打勾，複選)",
+          "value": "發現讀書的畫面給人＿＿＿的感覺。(請打勾，複選)\n①正向 ②用功 ③愉悅"
         }
       ],
       "value": ""
@@ -94,15 +93,17 @@
         },
         {
           "label": "結果",
-          "value": "發現讀書的畫面給人【　　　】的感覺。\n①正向 ②用功 ③愉悅"
+          "value": "發現讀書的畫面給人＿＿＿的感覺。(請打勾，複選)\n①正向 ②用功 ③愉悅"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "觀察遊戲"
     },
     {
       "kind": "pair",
       "label": "影響",
+      "row_index": 2,
       "value": "作者出門都會隨身帶【　　　】，一有空檔就拿出來閱讀。"
     }
   ]

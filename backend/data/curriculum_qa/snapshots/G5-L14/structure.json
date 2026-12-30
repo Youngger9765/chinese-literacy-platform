@@ -1,8 +1,8 @@
 {
   "interaction_profile": {
-    "checkbox_count": 8,
+    "checkbox_count": 4,
     "fill_blank_count": 5,
-    "inline_choice_count": 0,
+    "inline_choice_count": 4,
     "layout": "worksheet_table",
     "mode": "mixed",
     "primary_labels": [
@@ -43,7 +43,9 @@
             "惱怒",
             "煩躁"
           ],
-          "value": "①驚訝 ②驚喜 ③惱怒 ④煩躁"
+          "select_mode": "multi",
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①驚訝 ②驚喜 ③惱怒 ④煩躁"
         }
       ],
       "value": ""
@@ -58,13 +60,20 @@
           "value": "猶豫是否該答應"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "想法",
-          "options": [
-            "自己喜歡的人",
-            "喜歡自己的人"
+          "blanks": [
+            {
+              "options": [
+                "自己喜歡的人",
+                "喜歡自己的人"
+              ]
+            },
+            {
+              "options": []
+            }
           ],
-          "value": "①自己喜歡的人 ②喜歡自己的人"
+          "interactive_type": "inline_choice",
+          "label": "想法",
+          "value": "1.也許選擇【　　　】，比較不會受傷\n2.不想【　　　】接受沒有心動的關係"
         },
         {
           "interactive_type": "checkbox",
@@ -75,7 +84,9 @@
             "悸動",
             "矛盾"
           ],
-          "value": "①混亂 ②輕鬆 ③悸動 ④矛盾"
+          "select_mode": "multi",
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①混亂 ②輕鬆 ③悸動 ④矛盾"
         }
       ],
       "value": ""
@@ -103,7 +114,9 @@
             "憤怒",
             "無奈"
           ],
-          "value": "①苦惱 ②猶豫 ③憤怒 ④無奈"
+          "select_mode": "multi",
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①苦惱 ②猶豫 ③憤怒 ④無奈"
         }
       ],
       "value": ""
@@ -152,7 +165,9 @@
             "坦然",
             "難過"
           ],
-          "value": "①如釋重負 ②坦然 ③難過"
+          "select_mode": "multi",
+          "stem": "(勾選，可複選)",
+          "value": "(勾選，可複選)\n①如釋重負 ②坦然 ③難過"
         }
       ],
       "value": ""
@@ -162,31 +177,43 @@
       "label": "統整",
       "sub_rows": [
         {
-          "interactive_type": "checkbox",
+          "blanks": [
+            {
+              "options": [
+                "混亂",
+                "平靜"
+              ]
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "經歷",
-          "options": [
-            "混亂",
-            "平靜"
-          ],
-          "value": "①混亂 ②平靜"
+          "value": "作者寫下這篇小日記，是想抒發被告白後【　　　】的感受，"
         },
         {
-          "interactive_type": "checkbox",
+          "blanks": [
+            {
+              "options": [
+                "答應",
+                "拒絕"
+              ]
+            }
+          ],
+          "interactive_type": "inline_choice",
           "label": "想法",
-          "options": [
-            "答應",
-            "拒絕"
-          ],
-          "value": "①答應 ②拒絕"
+          "value": "以及勇敢【　　　】後，"
         },
         {
-          "interactive_type": "checkbox",
-          "label": "感受",
-          "options": [
-            "踏實坦然",
-            "沮喪難過"
+          "blanks": [
+            {
+              "options": [
+                "踏實坦然",
+                "沮喪難過"
+              ]
+            }
           ],
-          "value": "①踏實坦然 ②沮喪難過"
+          "interactive_type": "inline_choice",
+          "label": "感受",
+          "value": "內心的【　　　】。"
         }
       ],
       "value": ""
@@ -206,10 +233,11 @@
         },
         {
           "label": "感受",
-          "value": "①驚訝 ②驚喜 ③惱怒 ④煩躁"
+          "value": "(勾選，可複選)\n①驚訝 ②驚喜 ③惱怒 ④煩躁"
         }
       ],
       "kind": "section_block",
+      "row_index": 1,
       "section": "一、二"
     },
     {
@@ -220,14 +248,15 @@
         },
         {
           "label": "想法",
-          "value": "①自己喜歡的人 ②喜歡自己的人"
+          "value": "1.也許選擇【　　　】，比較不會受傷\n2.不想【　　　】接受沒有心動的關係"
         },
         {
           "label": "感受",
-          "value": "①混亂 ②輕鬆 ③悸動 ④矛盾"
+          "value": "(勾選，可複選)\n①混亂 ②輕鬆 ③悸動 ④矛盾"
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "三"
     },
     {
@@ -242,10 +271,11 @@
         },
         {
           "label": "感受",
-          "value": "①苦惱 ②猶豫 ③憤怒 ④無奈"
+          "value": "(勾選，可複選)\n①苦惱 ②猶豫 ③憤怒 ④無奈"
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "四"
     },
     {
@@ -264,6 +294,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 4,
       "section": "五"
     },
     {
@@ -278,28 +309,30 @@
         },
         {
           "label": "感受",
-          "value": "①如釋重負 ②坦然 ③難過"
+          "value": "(勾選，可複選)\n①如釋重負 ②坦然 ③難過"
         }
       ],
       "kind": "section_block",
+      "row_index": 5,
       "section": "六"
     },
     {
       "items": [
         {
           "label": "經歷",
-          "value": "①混亂 ②平靜"
+          "value": "作者寫下這篇小日記，是想抒發被告白後【　　　】的感受，"
         },
         {
           "label": "想法",
-          "value": "①答應 ②拒絕"
+          "value": "以及勇敢【　　　】後，"
         },
         {
           "label": "感受",
-          "value": "①踏實坦然 ②沮喪難過"
+          "value": "內心的【　　　】。"
         }
       ],
       "kind": "section_block",
+      "row_index": 6,
       "section": "統整"
     }
   ]

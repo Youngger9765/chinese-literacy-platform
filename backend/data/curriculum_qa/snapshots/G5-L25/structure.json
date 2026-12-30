@@ -80,6 +80,7 @@
     {
       "kind": "pair",
       "label": "問題",
+      "row_index": 1,
       "value": "秦昭王軟禁了孟嘗君，還想殺掉他；孟嘗君想要逃離秦國。"
     },
     {
@@ -98,6 +99,7 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 2,
       "section": "第一個難題"
     },
     {
@@ -116,11 +118,13 @@
         }
       ],
       "kind": "section_block",
+      "row_index": 3,
       "section": "第二個難題"
     },
     {
       "kind": "pair",
       "label": "結果",
+      "row_index": 4,
       "value": "孟嘗君在食客們的幫助下成功逃離秦國。"
     }
   ]
