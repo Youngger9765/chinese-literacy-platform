@@ -149,25 +149,13 @@ def _answer_keys(answers: Any) -> set[str]:
     return {str(a).strip() for a in answers}
 
 
-def _tail_out_of_last_option(
-        items: list[tuple[str, str]], stem: str) -> tuple[list[tuple[str, str]], str]:
-    """句子的後半段被抄進最後一個選項 → 還給句子。
-
-    原稿：「既然無路可退，就 ①正面迎擊 ②沮喪逃避，用成績證明自己。」
-    教材檔的選項 2 是「沮喪逃避，用成績證明自己。」。判準是引號：題幹開了「 沒有關，
-    而且只有最後一個選項帶著「，…。」（L0042，2026-12-29 對過原稿）。
-    """
-    m = re.fullmatch(r"([^，。]+)(，[^。]+。)」?", items[-1][1].strip()) if items else None
-    if not m or stem.count("「") <= stem.count("」") or any("，" in t for _, t in items[:-1]):
-        return items, ""
-    return [*items[:-1], (items[-1][0], m.group(1))], f"{m.group(2)}」"
-
-
 def _choice(options: Any, answers: Any, *, node: Any = None,
             stem: Any = "", tail: Any = "") -> Optional[_Choice]:
+    # 2026-12-30：L0042 的句尾原本被抄進選項 2，這裡曾有一段 `_tail_out_of_last_option`
+    # 在轉換時把它還給句子 —— 那是因為當時手上沒有原稿 DOCX、動不了教材檔才寫的繞道。
+    # 現在教材檔已直接改對（選項 2 =「沮喪逃避」，句尾進 `tail`）並重產忠實度證明，
+    # 全站掃描確認沒有第二題符合那個形狀，所以整段移除，由資料自己說話。
     items = _option_items(options)
-    if not tail:
-        items, tail = _tail_out_of_last_option(items, str(stem or ""))
     keys = _answer_keys(answers)
     if not items:
         return None

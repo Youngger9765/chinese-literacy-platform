@@ -31,8 +31,9 @@ keypoints:
         stem: 陳念琴如何看待挫折？(單選)「既然無路可退，就
         options:
           1: 正面迎擊
-          2: 沮喪逃避，用成績證明自己。
+          2: 沮喪逃避
         answer: 1
+        tail: '，用成績證明自己。」'
       note: options／answers 屬本格第 1 小題；tail_question 屬第 2 小題
     - label: 國中以後（高中）
       value: '1.高中：

@@ -41,8 +41,8 @@ MIN_TABLES, MIN_BLANKS, MIN_CHOICES = 160, 1400, 220
 # 如果那是要學生填的，問題在轉換程式，不是在這張表。
 PRINTED_BRACKETS = {"L0094": 2, "L0124": 1, "L0151": 2, "L0156": 1}
 
-# 教材檔把句尾抄進最後一個選項，轉換時還給句子（#4208，2026-12-29 對過原稿）。
-TAIL_IN_OPTION = {("L0042", "沮喪逃避，用成績證明自己。"): "沮喪逃避"}
+# L0042 的句尾曾被抄進選項 2，一度靠轉換程式還給句子。2026-12-30 拿到原稿 DOCX 後
+# 直接改對教材檔（選項 2 =「沮喪逃避」，句尾進 `tail`）並重產忠實度證明，繞道已移除。
 # 這一題是排順序不是單選：畫面上做成填順序，不是一組可勾的選項。
 ORDERING_QUESTIONS = {"L0041"}
 
@@ -172,7 +172,7 @@ def test_every_authored_choice_reaches_the_student_with_its_answer(tables, autho
     missing, total = [], 0
     for uid, (_, choices) in authored.items():
         for texts, right in choices:
-            choice = (tuple(TAIL_IN_OPTION.get((uid, x), x) for x in texts), right)
+            choice = (tuple(texts), right)
             total += 1
             if choice in served.get(uid, []):
                 served[uid].remove(choice)
